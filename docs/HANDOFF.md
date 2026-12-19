@@ -1,5 +1,7 @@
 # Stand und Weiterarbeit
 
+[Drittprogramme mit Orbit Kit und Zenit anbinden](THIRD-PARTY.md)
+
 Stand 17.12.2026, abends. Sagt, was da ist, was ungeprüft ist und was als
 Nächstes kommt. Regeln für Code stehen in [AGENTS.md](../AGENTS.md),
 Architektur in [DESIGN.md](DESIGN.md).

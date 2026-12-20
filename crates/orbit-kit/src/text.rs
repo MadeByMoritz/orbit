@@ -29,6 +29,14 @@ pub const UI_FAMILY: &str = "Moritz Beat";
 pub const MONO_FAMILY: &str = "Moritz Code";
 /// Display face of headings.
 pub const DISPLAY_FAMILY: &str = "Moritz Pulse";
+/// Serif family for reading text.
+pub const SERIF_FAMILY: &str = "Moritz Rhythm";
+const RHYTHM: [&[u8]; 4] = [
+    include_bytes!("../../../assets/fonts/MoritzRhythm-Regular.ttf"),
+    include_bytes!("../../../assets/fonts/MoritzRhythm-Italic.ttf"),
+    include_bytes!("../../../assets/fonts/MoritzRhythm-Bold.ttf"),
+    include_bytes!("../../../assets/fonts/MoritzRhythm-BoldItalic.ttf"),
+];
 
 /// Line box height relative to the font size.
 const LINE_HEIGHT_FACTOR: f32 = 1.25;
@@ -81,6 +89,19 @@ impl FontSpec {
             weight: if bold { 701 } else { 401 },
             size,
         }
+    }
+
+    /// Reading face, using the same reserved weight convention as display.
+    pub const fn serif(size: f32, bold: bool, italic: bool) -> Self {
+        Self {
+            mono: false,
+            size,
+            weight: (if bold { 700 } else { 400 }) + if italic { 3 } else { 2 },
+        }
+    }
+    /// Whether this selects Moritz Rhythm.
+    pub const fn is_serif(&self) -> bool {
+        !self.mono && matches!(self.weight, 402 | 403 | 702 | 703)
     }
 
     /// Whether this spec selects the display face, see [`Self::display`].
@@ -155,6 +176,10 @@ fn embedded_database() -> fontdb::Database {
     ] {
         db.load_font_data(data.to_vec());
     }
+    for data in RHYTHM {
+        db.load_font_data(data.to_vec());
+    }
+    db.set_serif_family(SERIF_FAMILY);
     db.set_sans_serif_family(UI_FAMILY);
     db.set_monospace_family(MONO_FAMILY);
     db
@@ -202,6 +227,7 @@ impl TextRenderer {
         let db = SYSTEM_FONTS.get_or_init(|| {
             let mut db = embedded_database();
             db.load_system_fonts();
+            db.set_serif_family(SERIF_FAMILY);
             db
         });
         self.fonts = font_system(db.clone());
@@ -255,6 +281,8 @@ impl TextRenderer {
             let mut buffer = Buffer::new(fonts, metrics);
             let (family, cuts, weight) = if font.mono {
                 (MONO_FAMILY, &[500][..], font.weight)
+            } else if font.is_serif() {
+                (SERIF_FAMILY, &[400, 700][..], font.weight / 100 * 100)
             } else if font.is_display() {
                 (DISPLAY_FAMILY, &[400, 700][..], font.weight - 1)
             } else {
@@ -262,6 +290,11 @@ impl TextRenderer {
             };
             let attrs = Attrs::new()
                 .family(Family::Name(family))
+                .style(if font.is_serif() && font.weight % 100 == 3 {
+                    cosmic_text::Style::Italic
+                } else {
+                    cosmic_text::Style::Normal
+                })
                 .weight(Weight(nearest_cut(cuts, weight)));
             let mut b = buffer.borrow_with(fonts);
             b.set_wrap(Wrap::None);
@@ -557,6 +590,17 @@ mod tests {
     #[test]
     fn embedded_families_are_present() {
         let text = TextRenderer::new();
+        assert!(text.has_family(SERIF_FAMILY));
+        assert_eq!(
+            text.fonts.db().family_name(&fontdb::Family::Serif),
+            SERIF_FAMILY
+        );
+        for bold in [false, true] {
+            for italic in [false, true] {
+                let spec = FontSpec::serif(14., bold, italic);
+                assert!(spec.is_serif() && !spec.is_display());
+            }
+        }
         assert!(text.has_family(UI_FAMILY));
         assert!(text.has_family(MONO_FAMILY));
         assert!(text.has_family(DISPLAY_FAMILY));

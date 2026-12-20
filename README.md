@@ -9,7 +9,7 @@
 
 Orbit ist die Desktopumgebung von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Vom Anmeldebildschirm über den Wayland-Compositor bis zur Leiste und den Systemprogrammen sind die Komponenten in Rust geschrieben. Orbit Kit liefert die gemeinsamen Bedienelemente für den Desktop und weitere Anwendungen.
 
-[Version 1.1.4 herunterladen](https://github.com/MadeByMoritz/orbit/releases/tag/v1.1.4) · [Installation und Paketbau](docs/PACKAGING.md) · [Orbit Kit für eigene Programme](docs/THIRD-PARTY.md)
+[Version 1.1.5 herunterladen](https://github.com/MadeByMoritz/orbit/releases/tag/v1.1.5) · [Installation und Paketbau](docs/PACKAGING.md) · [Orbit Kit für eigene Programme](docs/THIRD-PARTY.md)
 
 ## Den Desktop einrichten
 
@@ -20,7 +20,7 @@ Orbit ist die Desktopumgebung von [PinkStarOS](https://github.com/MadeByMoritz/P
 
 ## Debian 13 für amd64
 
-Das [Release](https://github.com/MadeByMoritz/orbit/releases/tag/v1.1.4) enthält die einzelnen Debian-Pakete, das Gesamtarchiv und SHA256SUMS. Das Metapaket `orbit-desktop` verbindet die Komponenten. Für ein Upgrade die Pakete desselben Releases verwenden und vor der Installation die geplanten Änderungen an Desktop und Anmeldung prüfen.
+Das [Release](https://github.com/MadeByMoritz/orbit/releases/tag/v1.1.5) enthält die einzelnen Debian-Pakete, das Gesamtarchiv und SHA256SUMS. Das Metapaket `orbit-desktop` verbindet die Komponenten. Für ein Upgrade die Pakete desselben Releases verwenden und vor der Installation die geplanten Änderungen an Desktop und Anmeldung prüfen.
 
 Die persönlichen Einstellungen liegen standardmäßig in `~/.config/pinkstaros`. Eine Sicherung dieses Verzeichnisses vor einem Distributionswechsel erleichtert die Wiederherstellung.
 
@@ -41,3 +41,7 @@ cargo deny check
 ## Lizenz
 
 [Moritz Open License 1.0](LICENSE) · [Mitwirkende und verwendete Projekte](CREDITS.md)
+
+## Kryorbit
+
+[Kryorbit](crates/kryorbit/README.md) verwaltet private Schlüssel und kann die Schlüsselbunde der Sitzung sperren und entsperren. Das eigene Debian-Paket `kryorbit` gehört ab Orbit 1.1.5 zum Desktop. Die lokale Zwei-Schritt-Prüfung schützt die Bedienung der App. Wer die Tresordatei und das Master-Passwort besitzt, kann sie offline entschlüsseln.

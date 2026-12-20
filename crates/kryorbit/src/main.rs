@@ -1,0 +1,719 @@
+// SPDX-License-Identifier: LicenseRef-MOL-1.0
+mod launch;
+mod qr;
+mod system;
+mod vault;
+use launch::Program;
+use orbit_auth::Secret;
+use orbit_i18n::tr;
+use orbit_kit::{
+    geom::{Insets, Size},
+    layout::{CrossAlign, Flex, Surface},
+    wayland::{self, WindowDesc},
+    widgets::{Button, ButtonKind, Label, LabelStyle, ScrollArea, Separator, TextField},
+    ActionKind, App, WidgetId,
+};
+use orbit_lock::password::PasswordField;
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant, SystemTime},
+};
+use vault::{Entry, Error, Result, Store, Vault};
+use zeroize::Zeroizing;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    Locked,
+    Home,
+    Edit(Option<usize>),
+    View(usize),
+    Display,
+    Delete(usize),
+    Enroll,
+    Disable,
+    Change,
+    Launch(usize),
+    System,
+    Toggle(usize),
+}
+use Page::*;
+#[derive(Clone, Copy)]
+enum Cmd {
+    Go(Page),
+    Submit,
+    Skip,
+    Refresh,
+}
+struct Ui {
+    store: Store,
+    first: bool,
+    page: Page,
+    session: bool,
+    two: bool,
+    entries: Vec<(String, Option<Program>)>,
+    rings: Vec<system::Ring>,
+    shown: Secret,
+    seed: Secret,
+    recovery: Secret,
+    buttons: Vec<(WidgetId, Cmd)>,
+    fields: [Option<WidgetId>; 6],
+    message: &'static str,
+    deadline: SystemTime,
+    delay: Instant,
+    failures: u32,
+    generation: u64,
+    busy: bool,
+}
+fn note(app: &mut App, p: WidgetId, text: &str) {
+    app.add_child(p, Label::paragraph(text));
+}
+fn row(app: &mut App, p: WidgetId) -> WidgetId {
+    app.add_child(p, Flex::row().spacing(8.).cross(CrossAlign::Center))
+}
+fn read(app: &mut App, id: Option<WidgetId>) -> Secret {
+    id.and_then(|id| app.with_widget::<PasswordField, _>(id, |f, cx| f.take(cx)))
+        .unwrap_or_default()
+}
+fn text(app: &App, id: Option<WidgetId>) -> String {
+    id.and_then(|id| app.widget::<TextField>(id))
+        .map(|f| f.text().trim().to_owned())
+        .unwrap_or_default()
+}
+impl Ui {
+    fn new(store: Store, first: bool) -> Self {
+        Self {
+            store,
+            first,
+            page: Locked,
+            session: false,
+            two: false,
+            entries: vec![],
+            rings: vec![],
+            shown: Secret::new(),
+            seed: Secret::new(),
+            recovery: Secret::new(),
+            buttons: vec![],
+            fields: [None; 6],
+            message: "",
+            deadline: SystemTime::now() + Duration::from_secs(120),
+            delay: Instant::now(),
+            failures: 0,
+            generation: 0,
+            busy: false,
+        }
+    }
+    fn button(&mut self, a: &mut App, p: WidgetId, title: &str, c: Cmd) {
+        let mut b = Button::new(title);
+        if matches!(c, Cmd::Submit) {
+            b = b.kind(ButtonKind::Default)
+        }
+        self.buttons.push((a.add_child(p, b), c))
+    }
+    fn password(&mut self, a: &mut App, p: WidgetId, i: usize, label: &str) {
+        self.fields[i] = Some(a.add_child(p, PasswordField::new().placeholder(label)));
+    }
+    fn draw(&mut self, a: &mut App) {
+        self.buttons.clear();
+        self.fields.fill(None);
+        if let Some(id) = a.root() {
+            a.remove(id)
+        }
+        let root = a.add(
+            Flex::column()
+                .padding(Insets::all(20.))
+                .spacing(12.)
+                .surface(Surface::Window),
+        );
+        a.set_root(root);
+        let top = row(a, root);
+        a.add_child(top, Label::new(tr("Kryorbit")).style(LabelStyle::Heading));
+        if self.session {
+            self.button(a, top, tr("Meine Schlüssel"), Cmd::Go(Home));
+            self.button(a, top, tr("Systemschlüsselbunde"), Cmd::Refresh);
+            self.button(a, top, tr("Sperren"), Cmd::Go(Locked));
+        }
+        a.add_child(root, Separator::horizontal());
+        let scroll = a.add_child(root, ScrollArea::vertical());
+        a.update_props(scroll, |p| p.flex = 1.);
+        let p = a.add_child(scroll, Flex::column().spacing(10.).padding(Insets::all(6.)));
+        let heading = match self.page {
+            Locked if self.first => tr("Privaten Schlüsselbund einrichten"),
+            Locked => tr("Schlüsselbund entsperren"),
+            Home => {
+                if self.two {
+                    tr("Zweiter Faktor aktiv")
+                } else {
+                    tr("Schutz mit Master-Passwort")
+                }
+            }
+            Enroll => tr("Zweiten Faktor einrichten"),
+            Disable => tr("Zweiten Faktor entfernen?"),
+            Change => tr("Master-Passwort ändern"),
+            Edit(None) => tr("Neuer Schlüssel"),
+            Edit(Some(_)) => tr("Schlüssel bearbeiten"),
+            View(_) | Display => tr("Schlüssel anzeigen"),
+            Delete(_) => tr("Schlüssel endgültig löschen?"),
+            Launch(_) => tr("Einmalige Freigabe"),
+            System | Toggle(_) => tr("Schlüsselbunde der Sitzung"),
+        };
+        a.add_child(p, Label::new(heading).style(LabelStyle::Bold));
+        let mut submit = tr("Speichern");
+        match self.page {
+            Locked if self.first => {
+                note(a,p,tr("Die Schlüssel werden lokal verschlüsselt. Ohne das Master-Passwort ist keine Wiederherstellung möglich."));
+                self.button(a, p, tr("Mit 2FA einrichten (empfohlen)"), Cmd::Go(Enroll));
+                submit = tr("Nur mit Passwort einrichten");
+            }
+            Locked => {
+                note(a,p,tr("Bei aktiver 2FA den aktuellen Code eingeben. Der einmalige Wiederherstellungscode deaktiviert 2FA."));
+                submit = tr("Entsperren");
+            }
+            Enroll => {
+                note(a,p,tr("Mit einer Authenticator-App scannen. Den einmaligen Wiederherstellungscode getrennt und sicher aufbewahren."));
+                let uri = Zeroizing::new(format!(
+                    "otpauth://totp/PinkStarOS:Kryorbit?secret={}&issuer=PinkStarOS",
+                    vault::base32(self.seed.expose()).as_str()
+                ));
+                let line = row(a, p);
+                a.add_child(line, qr::QrView::new(&uri));
+                let col = a.add_child(line, Flex::column().spacing(8.));
+                note(a, col, tr("Wiederherstellungscode"));
+                a.update_props(col, |p| p.flex = 1.);
+                for chunk in self.recovery.expose().chunks(13) {
+                    let id = a.add_child(col, PasswordField::read_only(Secret::from_bytes(chunk)));
+                    a.with_widget::<PasswordField, _>(id, |f, c| f.set_echo(c, true));
+                }
+                note(a, col, tr("Beide Zeilen ohne Leerzeichen eingeben."));
+            }
+            Home => {
+                let r = row(a, p);
+                self.button(a, r, tr("Schlüssel hinzufügen"), Cmd::Go(Edit(None)));
+                self.button(a, r, tr("Passwort ändern"), Cmd::Go(Change));
+                self.button(
+                    a,
+                    r,
+                    if self.two {
+                        tr("2FA entfernen")
+                    } else {
+                        tr("2FA aktivieren")
+                    },
+                    Cmd::Go(if self.two { Disable } else { Enroll }),
+                );
+                if self.entries.is_empty() {
+                    note(a,p,tr("Noch keine Schlüssel. Für jedes Programm kann ein eigener Schlüssel hinterlegt werden."));
+                }
+                for i in 0..self.entries.len() {
+                    a.add_child(p, Separator::horizontal());
+                    let (name, program) = &self.entries[i];
+                    note(a, p, &name.replace('&', "&&"));
+                    let bound = program.is_some();
+                    if let Some(pr) = program {
+                        note(a, p, &pr.path.replace('&', "&&"))
+                    }
+                    let r = row(a, p);
+                    self.button(a, r, tr("Anzeigen …"), Cmd::Go(View(i)));
+                    self.button(a, r, tr("Bearbeiten"), Cmd::Go(Edit(Some(i))));
+                    if bound {
+                        self.button(a, r, tr("Starten …"), Cmd::Go(Launch(i)))
+                    }
+                    self.button(a, r, tr("Löschen …"), Cmd::Go(Delete(i)));
+                }
+                note(
+                    a,
+                    p,
+                    tr("Kryorbit sperrt sich nach zwei Minuten automatisch."),
+                );
+            }
+            Edit(index) => {
+                let old = index.map(|i| &self.entries[i]);
+                self.fields[4] = Some(a.add_child(
+                    p,
+                    TextField::new(old.map_or("", |x| &x.0)).placeholder(tr("Bezeichnung")),
+                ));
+                self.password(
+                    a,
+                    p,
+                    3,
+                    if index.is_some() {
+                        tr("Neuer Schlüssel (leer lassen zum Behalten)")
+                    } else {
+                        tr("Geheimer Schlüssel")
+                    },
+                );
+                note(a,p,tr("Optional den absoluten Programmpfad angeben. Zum Aufheben der Zuordnung das Feld leeren. Nur vertrauenswürdige Programme mit Kryorbit-Unterstützung auswählen."));
+                self.fields[5] = Some(
+                    a.add_child(
+                        p,
+                        TextField::new(
+                            index
+                                .map(|i| &self.entries[i])
+                                .and_then(|x| x.1.as_ref())
+                                .map_or("", |x| &x.path),
+                        )
+                        .placeholder(tr("/usr/bin/…")),
+                    ),
+                );
+            }
+            Display => {
+                note(a,p,tr("Zum Anzeigen auf das Auge klicken. Nach 20 Sekunden wird Kryorbit gesperrt."));
+                let mut remaining = self.shown.expose_str().unwrap_or_default();
+                while !remaining.is_empty() {
+                    let end = remaining
+                        .char_indices()
+                        .nth(24)
+                        .map_or(remaining.len(), |(n, _)| n);
+                    a.add_child(p, PasswordField::read_only(Secret::from(&remaining[..end])));
+                    remaining = &remaining[end..];
+                }
+                self.shown.clear();
+            }
+            View(i) => {
+                note(a, p, &self.entries[i].0.replace('&', "&&"));
+                submit = tr("Schlüssel anzeigen");
+            }
+            Delete(i) | Launch(i) => {
+                note(a, p, &self.entries[i].0.replace('&', "&&"));
+                if let Some(pr) = &self.entries[i].1 {
+                    note(a, p, &pr.path.replace('&', "&&"))
+                }
+                if matches!(self.page, Launch(_)) {
+                    note(a,p,tr("Das Programm erhält den Schlüssel im Klartext und kann ihn speichern. Bereits übergebene Schlüssel lassen sich nicht zurückrufen."));
+                    submit = tr("Mit Schlüssel starten");
+                    self.button(a, p, tr("Ohne Schlüssel starten"), Cmd::Skip);
+                } else {
+                    submit = tr("Endgültig löschen")
+                }
+            }
+            System | Toggle(_) => {
+                note(a,p,tr("Entsperren kann anderen Apps Zugriff geben. Das Sperren von Kryorbit sperrt diese Schlüsselbunde nicht. Der Systemdienst kann gesondert nach einem Passwort fragen."));
+                if let Toggle(i) = self.page {
+                    let ring = &self.rings[i];
+                    note(a, p, &ring.name.replace('&', "&&"));
+                    submit = if ring.locked {
+                        tr("Entsperren")
+                    } else {
+                        tr("Sperren")
+                    };
+                } else if self.busy {
+                    note(a, p, tr("Systemdienst wird abgefragt …"))
+                } else {
+                    for i in 0..self.rings.len() {
+                        let r = row(a, p);
+                        let ring = &self.rings[i];
+                        note(a, r, &ring.name.replace('&', "&&"));
+                        self.button(
+                            a,
+                            r,
+                            if ring.locked {
+                                tr("Entsperren")
+                            } else {
+                                tr("Sperren")
+                            },
+                            Cmd::Go(Toggle(i)),
+                        );
+                    }
+                }
+            }
+            Disable => {
+                submit = tr("2FA entfernen");
+            }
+            Change => {}
+        }
+        if !matches!(self.page, Home | System | Display) {
+            if !self.first {
+                self.password(a, p, 0, tr("Master-Passwort"));
+            }
+            if self.first || self.page == Change {
+                self.password(a, p, 1, tr("Neues Master-Passwort (mindestens 15 Zeichen)"));
+                self.password(a, p, 2, tr("Master-Passwort wiederholen"));
+            }
+            if self.page == Enroll {
+                self.password(a, p, 3, tr("Sechsstelliger Code"))
+            }
+            if self.page == Locked && !self.first {
+                self.password(
+                    a,
+                    p,
+                    3,
+                    tr("2FA- oder Wiederherstellungscode (falls eingerichtet)"),
+                )
+            }
+            let r = row(a, p);
+            self.button(a, r, submit, Cmd::Submit);
+            if self.page != Locked {
+                self.button(
+                    a,
+                    r,
+                    tr("Abbrechen"),
+                    Cmd::Go(if self.session { Home } else { Locked }),
+                );
+            }
+        }
+        if !self.message.is_empty() {
+            note(a, root, self.message)
+        }
+        if let Some(id) = self.fields[4].or(self.fields[0]).or(self.fields[1]) {
+            a.set_focus(Some(id))
+        }
+    }
+    fn go(&mut self, page: Page) -> Result<()> {
+        self.generation += 1;
+        self.busy = false;
+        self.shown.clear();
+        self.seed.clear();
+        self.recovery.clear();
+        if page == Locked {
+            self.entries.clear();
+            self.session = false;
+            self.two = false;
+            self.rings.clear();
+        }
+        if page == Enroll {
+            self.seed = Secret::from_bytes(&vault::random::<20>()?[..]);
+            self.recovery =
+                Secret::from_bytes(vault::base32(&vault::random::<16>()?[..]).as_bytes());
+        }
+        self.page = page;
+        Ok(())
+    }
+    fn expired(&self) -> bool {
+        self.deadline
+            .duration_since(SystemTime::now())
+            .map_or(true, |d| d > Duration::from_secs(120))
+    }
+    fn act(&mut self, a: &mut App, c: Cmd) -> Result<bool> {
+        self.message = "";
+        if self.expired() {
+            self.deadline = SystemTime::now() + Duration::from_secs(120);
+            self.go(Locked)?;
+            return Ok(false);
+        }
+        self.deadline = SystemTime::now() + Duration::from_secs(120);
+        match c {
+            Cmd::Go(page) => {
+                self.go(page)?;
+                return Ok(false);
+            }
+            Cmd::Refresh if self.session => {
+                self.go(System)?;
+                return Ok(true);
+            }
+            Cmd::Skip if self.session => {
+                if let Launch(i) = self.page {
+                    self.entries[i]
+                        .1
+                        .as_ref()
+                        .ok_or(Error::Invalid)?
+                        .launch(None)?;
+                    self.go(Home)?;
+                    return Ok(false);
+                }
+                return Err(Error::Invalid);
+            }
+            Cmd::Submit => {}
+            _ => return Err(Error::Invalid),
+        }
+        if Instant::now() < self.delay {
+            self.message = tr("Bitte kurz warten und erneut versuchen.");
+            return Ok(false);
+        }
+        let pw = read(a, self.fields[0]);
+        let new = read(a, self.fields[1]);
+        let check = read(a, self.fields[2]);
+        let answer = read(a, self.fields[3]);
+        let change = self.first || self.page == Change;
+        if change
+            && (!new.ct_eq(check.expose())
+                || new.expose_str().unwrap_or_default().trim().chars().count() < 15)
+        {
+            self.message = tr("Mindestens 15 Zeichen eingeben und beide Eingaben prüfen.");
+            return Ok(false);
+        }
+        let mut v = if self.first {
+            Vault::default()
+        } else {
+            self.store.load(&pw)?
+        };
+        if self.session
+            && (self.two == v.seed.is_empty()
+                || self.entries.len() != v.entries.len()
+                || self
+                    .entries
+                    .iter()
+                    .zip(&v.entries)
+                    .any(|((name, program), e)| name != &e.name || program != &e.program))
+        {
+            self.go(Locked)?;
+            return Err(Error::Changed);
+        }
+        let mut write = true;
+        match self.page {
+            Locked => {
+                write = self.first || !v.seed.is_empty();
+                v.verify(&answer, vault::step()?)?;
+            }
+            Enroll if self.first || self.session => {
+                if !v.seed.is_empty() || self.seed.is_empty() {
+                    return Err(Error::Changed);
+                }
+                v.seed = Secret::from_bytes(self.seed.expose());
+                v.verify(&answer, vault::step()?)?;
+                v.recovery = vault::hash(self.recovery.expose());
+            }
+            _ if !self.session => return Err(Error::Auth),
+            View(i) => {
+                self.go(Display)?;
+                self.shown = v.entries.remove(i).value;
+                self.deadline = SystemTime::now() + Duration::from_secs(20);
+                return Ok(false);
+            }
+            Change => {}
+            Disable => v.disable(),
+            Edit(index) => {
+                let name = text(a, self.fields[4]);
+                let path = text(a, self.fields[5]);
+                if name.is_empty()
+                    || name.chars().count() > 64
+                    || name.chars().any(char::is_control)
+                    || v.entries
+                        .iter()
+                        .enumerate()
+                        .any(|(i, e)| Some(i) != index && e.name == name)
+                {
+                    return Err(Error::Invalid);
+                }
+                let program = if path.is_empty() {
+                    None
+                } else {
+                    let (pr, _) = Program::inspect(&path)?;
+                    if pr.path != path || !path.is_ascii() {
+                        return Err(Error::Invalid);
+                    }
+                    Some(pr)
+                };
+                if let Some(i) = index {
+                    let e = v.entries.get_mut(i).ok_or(Error::Changed)?;
+                    e.name = name;
+                    e.program = program;
+                    if !answer.is_empty() {
+                        e.value = answer
+                    }
+                } else {
+                    if answer.is_empty() {
+                        return Err(Error::Invalid);
+                    }
+                    v.entries.push(Entry {
+                        name,
+                        program,
+                        value: answer,
+                    });
+                }
+            }
+            Delete(i) => {
+                if i >= v.entries.len() {
+                    return Err(Error::Changed);
+                }
+                v.entries.remove(i);
+            }
+            Launch(i) => {
+                let e = v.entries.get(i).ok_or(Error::Changed)?;
+                if e.program != self.entries[i].1 || e.name != self.entries[i].0 {
+                    return Err(Error::Changed);
+                }
+                e.program
+                    .as_ref()
+                    .ok_or(Error::Invalid)?
+                    .launch(Some(&e.value))?;
+                write = false;
+            }
+            Toggle(_) => return Ok(true),
+            _ => return Err(Error::Invalid),
+        }
+        if write {
+            self.store
+                .save(&v, if change { &new } else { &pw }, self.first)?;
+        }
+        self.failures = 0;
+        self.first = false;
+        self.session = true;
+        self.two = !v.seed.is_empty();
+        self.entries = v.entries.into_iter().map(|e| (e.name, e.program)).collect();
+        self.go(Home)?;
+        Ok(false)
+    }
+    fn error(&mut self, e: Error) {
+        self.message=match e{
+Error::Auth=>{self.failures+=1;self.delay=Instant::now()+Duration::from_secs(1<<self.failures.min(5));tr("Passwort oder Code ungültig. Vor dem nächsten Versuch kurz warten.")}
+Error::Replay=>tr("Code bereits benutzt. Den nächsten Code abwarten."),
+Error::Storage=>tr("Speichern oder Öffnen fehlgeschlagen. Zugriffsrechte prüfen."),
+Error::Invalid=>tr("Eingaben prüfen. Eindeutigen Namen, Schlüssel und ggf. direkten Pfad zur Systemanwendung angeben."),
+Error::Changed=>tr("Daten oder Programm geändert. Zuordnung prüfen und erneut speichern.")
+}
+    }
+}
+fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    // SAFETY: this changes dumpability of this process only, without pointers.
+    if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    orbit_i18n::add_catalog(include_str!("../i18n/en.toml"));
+    orbit_i18n::add_catalog(orbit_lock::CATALOG_EN);
+    let settings = orbit_settings::Store::from_env();
+    orbit_settings::language::apply(&settings);
+    let store = Store::open(
+        orbit_xdg::BaseDirs::from_process()
+            .data_home
+            .join("kryorbit"),
+    )
+    .map_err(|_| tr("Kryorbit läuft bereits oder der Speicher ist nicht geschützt."))?;
+    let first = !store
+        .exists()
+        .map_err(|_| tr("Speicher nicht verfügbar."))?;
+    let mut ui = Ui::new(store, first);
+    wayland::run(move |rt| {
+        orbit_look::follow(rt, |t| t)?;
+        let mut desc =
+            WindowDesc::toplevel("Kryorbit", "org.pinkstaros.Kryorbit", Size::new(740., 680.));
+        desc.min_size = Some(Size::new(620., 400.));
+        let w = rt.open_window(desc, |a| ui.draw(a))?;
+        let ui = Rc::new(RefCell::new(ui));
+        let state = ui.clone();
+        let tx = rt.channel(
+            move |rt, (generation, result): (u64, zbus::Result<Vec<system::Ring>>)| {
+                let mut u = state.borrow_mut();
+                if u.generation != generation || !u.session {
+                    return;
+                }
+                u.busy = false;
+                match result {
+                    Ok(r) => {
+                        u.rings = r;
+                        if u.rings.is_empty() {
+                            u.message = tr("Keine Systemschlüsselbunde gefunden.")
+                        }
+                    }
+                    Err(_) => u.message = tr("Abgebrochen oder Systemdienst nicht verfügbar."),
+                };
+                if let Some(a) = rt.ui(w) {
+                    u.draw(a)
+                }
+            },
+        )?;
+        let state = ui.clone();
+        rt.add_timer(Duration::from_secs(1), move |rt| {
+            let mut u = state.borrow_mut();
+            if u.expired() {
+                let _ = u.go(Locked);
+                u.deadline = SystemTime::now() + Duration::from_secs(120);
+                u.message = "";
+                if let Some(a) = rt.ui(w) {
+                    u.draw(a)
+                }
+            }
+            wayland::Repeat::After(Duration::from_secs(1))
+        })?;
+        let state = ui.clone();
+        if let Ok(watch) = settings.watch() {
+            rt.add_fd(watch, move |rt, watch| {
+                if !watch.dispatch().is_empty() && orbit_settings::language::apply(&settings) {
+                    let mut u = state.borrow_mut();
+                    let _ = u.go(Locked);
+                    u.message = "";
+                    if let Some(a) = rt.ui(w) {
+                        u.draw(a)
+                    }
+                }
+            })?;
+        }
+        rt.on_close(w, move |rt| rt.quit());
+        rt.on_action(w, move |rt, event| {
+            let mut u = ui.borrow_mut();
+            if !matches!(event.kind, ActionKind::Clicked) {
+                return;
+            }
+            let enter = u.fields[..4].contains(&Some(event.source))
+                && matches!(u.page, Locked | Enroll | Change | View(_));
+            let Some(&(_, cmd)) = u
+                .buttons
+                .iter()
+                .find(|(id, cmd)| *id == event.source || (enter && matches!(cmd, Cmd::Submit)))
+            else {
+                return;
+            };
+            let Some(a) = rt.ui(w) else { return };
+            match u.act(a, cmd) {
+                Ok(true) => {
+                    let action = if let Toggle(i) = u.page {
+                        Some((u.rings[i].path.clone(), u.rings[i].locked))
+                    } else {
+                        None
+                    };
+                    let _ = u.go(System);
+                    u.rings.clear();
+                    u.busy = true;
+                    let generation = u.generation;
+                    let sender = tx.clone();
+                    std::thread::spawn(move || {
+                        sender.send((generation, system::run(action)));
+                    });
+                }
+                Ok(false) => {}
+                Err(e) => u.error(e),
+            }
+            u.draw(a)
+        });
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use orbit_kit::theme::Theme;
+
+    fn enter(u: &Ui, app: &mut App, i: usize, pw: &str) {
+        app.with_widget::<PasswordField, _>(u.fields[i].unwrap(), |field, _| {
+            *field = PasswordField::read_only(Secret::from(pw))
+        })
+        .unwrap();
+    }
+    #[test]
+    fn setup_lock_recovery_and_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut u = Ui::new(Store::open(dir.path().join("test")).unwrap(), true);
+        let mut a = App::new(Theme::default(), Size::new(740., 680.), 1.).unwrap();
+        let master = "sample test password";
+        u.go(Enroll).unwrap();
+        u.draw(&mut a);
+        let backup = Secret::from_bytes(u.recovery.expose());
+        let code = vault::code(&u.seed, vault::step().unwrap());
+        enter(&u, &mut a, 1, master);
+        enter(&u, &mut a, 2, master);
+        enter(&u, &mut a, 3, code.expose_str().unwrap());
+        u.act(&mut a, Cmd::Submit).unwrap();
+        assert!(u.session && u.two && u.seed.is_empty() && u.recovery.is_empty());
+        u.go(Locked).unwrap();
+        u.draw(&mut a);
+        enter(&u, &mut a, 0, master);
+        assert_eq!(u.act(&mut a, Cmd::Submit), Err(Error::Auth));
+        assert!(!u.session);
+        enter(&u, &mut a, 0, master);
+        enter(&u, &mut a, 3, backup.expose_str().unwrap());
+        u.act(&mut a, Cmd::Submit).unwrap();
+        assert!(u.session && !u.two);
+        u.go(Change).unwrap();
+        u.draw(&mut a);
+        enter(&u, &mut a, 0, master);
+        enter(&u, &mut a, 1, "replacement password");
+        enter(&u, &mut a, 2, "replacement password");
+        u.act(&mut a, Cmd::Submit).unwrap();
+        assert!(u.store.load(&Secret::from(master)).is_err());
+        assert!(u.store.load(&Secret::from("replacement password")).is_ok());
+        u.deadline = SystemTime::UNIX_EPOCH;
+        u.act(&mut a, Cmd::Go(Home)).unwrap();
+        assert!(!u.session && u.page == Locked);
+    }
+}

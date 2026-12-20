@@ -11,7 +11,7 @@ Conflicts:
 Replaces:
  pinkstaros-fonts,
 Description: Moritz fonts of the Orbit desktop
- Moritz Beat (user interface), Moritz Pulse (headings) and Moritz Code
+ Moritz Beat (user interface), Moritz Pulse (headings), Moritz Rhythm (serif) and Moritz Code
  (terminal and code) in TrueType format, with a fontconfig rule that makes
  Moritz Beat the preferred sans-serif and Moritz Code the preferred
  monospace font.

@@ -229,7 +229,10 @@ fn run() -> Result<ExitCode, String> {
             session.env.insert(name.to_owned(), EDITOR.to_owned());
         }
     }
-    let desktop = Store::from_base(&base).load::<DesktopSettings>().value;
+    let store = Store::from_base(&base);
+    let mut language_watch = store.watch().map_err(|e| warn!("locale watch: {e}")).ok();
+    let desktop = store.load::<DesktopSettings>().value;
+    let mut selected = desktop.locale.language;
     let wanted = language::variable(desktop.locale.language);
     if !wanted.is_empty() {
         session
@@ -299,10 +302,15 @@ fn run() -> Result<ExitCode, String> {
         session.env.insert(k.clone(), v.clone());
     }
     if let Some(bus) = &bus {
-        let vars: Vec<(String, String)> = env::EXPORTED
+        let mut vars: Vec<(String, String)> = env::EXPORTED
             .iter()
+            .filter(|k| **k != language::VARIABLE)
             .filter_map(|k| session.env.get(*k).map(|v| ((*k).to_owned(), v.clone())))
             .collect();
+        vars.push((
+            language::VARIABLE.into(),
+            language::activation_language(selected).into(),
+        ));
         bus.export(&vars);
     }
 
@@ -384,12 +392,39 @@ fn run() -> Result<ExitCode, String> {
                 fds.push(PollFd::from_borrowed_fd(fd.as_fd(), PollFlags::IN));
             }
         }
+        let language_index = fds.len();
+        if let Some(watch) = &language_watch {
+            fds.push(PollFd::new(watch, PollFlags::IN));
+        }
         match poll(&mut fds, timeout.as_ref()) {
             Ok(_) | Err(rustix::io::Errno::INTR) => {}
             Err(e) => return Err(format!("poll: {e}")),
         }
         let ready: Vec<bool> = fds.iter().map(|f| !f.revents().is_empty()).collect();
         drop(fds);
+        if ready.get(language_index) == Some(&true) {
+            if let Some(watch) = &mut language_watch {
+                if watch
+                    .dispatch()
+                    .iter()
+                    .any(|change| change.file == "desktop.toml")
+                {
+                    let next = store.load::<DesktopSettings>().value.locale.language;
+                    if selected != next {
+                        selected = next;
+                        session
+                            .env
+                            .insert(language::VARIABLE.into(), language::variable(next).into());
+                        if let Some(bus) = &bus {
+                            bus.export(&[(
+                                language::VARIABLE.into(),
+                                language::activation_language(next).into(),
+                            )]);
+                        }
+                    }
+                }
+            }
+        }
         if ready.first().copied().unwrap_or(false) && read_signals(&signals) && !logout_sent {
             logout_sent = true;
             info!("asked to end, logging out");
@@ -434,7 +469,15 @@ fn run() -> Result<ExitCode, String> {
         }
     }
     if let Some(bus) = &bus {
+        let original = manager_env.iter().find_map(|s| s.strip_prefix("LANGUAGE="));
+        bus.export(&[(
+            language::VARIABLE.into(),
+            original.unwrap_or_default().into(),
+        )]);
         bus.unexport(env::EXPORTED);
+        if let Some(value) = original {
+            bus.export(&[(language::VARIABLE.into(), value.into())]);
+        }
         bus.stop(DESKTOP_SERVICES);
     }
     leftovers::end();

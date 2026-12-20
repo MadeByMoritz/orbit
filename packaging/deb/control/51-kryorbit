@@ -1,0 +1,13 @@
+# requires: bin:kryorbit
+Package: kryorbit
+Architecture: any
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+ libsodium23,
+ orbit-theme-icons,
+Recommends:
+ gnome-keyring,
+Description: Kryorbit keyring manager for Orbit
+ Manage a private encrypted keyring with optional time-based codes,
+ approve one-time key delivery and lock or unlock session keyrings.

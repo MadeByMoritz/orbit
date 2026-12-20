@@ -52,3 +52,24 @@ pub fn environment(store: &Store) -> Env {
     desktop.proxy.apply(&mut env);
     env
 }
+
+/// Debian's GNOME Keyring 48 may request its UI from the default gettext
+/// domain. Only the activation environment uses this extra catalog fallback.
+/// The ordinary German domains (including GCR) always have priority.
+pub fn activation_language(setting: Language) -> &'static str {
+    match i18n::resolve_from_env(setting.as_str()) {
+        i18n::Language::German => "de:de@orbit",
+        i18n::Language::English => "en",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn activation_locales() {
+        assert_eq!(activation_language(Language::De), "de:de@orbit");
+        assert_eq!(activation_language(Language::En), "en");
+        assert_eq!(variable(Language::De), "de");
+    }
+}

@@ -96,6 +96,7 @@ fn caps_from_key(k: &KeyEvent) -> Option<bool> {
 /// See the module documentation.
 pub struct PasswordField {
     secret: Secret,
+    read_only: bool,
     chars: usize,
     reveal: bool,
     /// The prompt wants visible text (user names, codes).
@@ -116,6 +117,7 @@ impl PasswordField {
     pub fn new() -> Self {
         Self {
             secret: Secret::new(),
+            read_only: false,
             chars: 0,
             reveal: false,
             echo: false,
@@ -123,6 +125,18 @@ impl PasswordField {
             placeholder: String::new(),
             hover: Anim::new(0.0),
             eye_hover: false,
+        }
+    }
+
+    /// Present existing secret data without exposing it through TextField,
+    /// clipboard, or the accessibility value. The eye controls visibility.
+    pub fn read_only(secret: Secret) -> Self {
+        let chars = secret.expose_str().unwrap_or_default().chars().count();
+        Self {
+            secret,
+            chars,
+            read_only: true,
+            ..Self::new()
         }
     }
 
@@ -419,6 +433,7 @@ impl Widget for PasswordField {
                 Response::Handled
             }
             WidgetEvent::Press { .. } => Response::Handled,
+            WidgetEvent::Key(_) if self.read_only => Response::Ignored,
             WidgetEvent::Key(k) => self.key(cx, &k),
             WidgetEvent::FocusOut => {
                 self.reveal = false;

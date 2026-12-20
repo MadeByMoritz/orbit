@@ -439,9 +439,15 @@ mod tests {
 
     #[test]
     fn pending_work_is_added_to_the_next_frame_only() {
-        let _ = take_pending();
+        // A preemption in a real scope could make this frame longer
+        // than the synthetic 300 us frame below.
+        PENDING.with(|p| {
+            p.set(Parts {
+                layout_us: 25,
+                ..Parts::default()
+            })
+        });
         note_upload(4096);
-        drop(Scope::new(Part::Layout));
         let mut stats = FrameStats::default();
         stats.rendered("A");
         stats.record(
@@ -467,6 +473,8 @@ mod tests {
         let r = &reports[0];
         assert_eq!((r.frames, r.renders, r.missed), (3, 3, 0));
         assert_eq!(r.sum.upload_bytes, 4096);
+        assert_eq!(r.sum.layout_us, 25);
+        assert_eq!(take_pending().layout_us, 0);
         assert_eq!(r.sum.build_us, 150);
         assert_eq!(r.max.build_us, 100);
         assert_eq!(r.worst.composite_us, 200);

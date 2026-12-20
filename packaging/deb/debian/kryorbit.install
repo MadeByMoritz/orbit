@@ -1,0 +1,3 @@
+usr/bin/kryorbit
+crates/kryorbit/README.md usr/share/doc/kryorbit/
+packaging/kryorbit/*.desktop usr/share/applications/

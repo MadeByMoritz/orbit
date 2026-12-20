@@ -1,0 +1,31 @@
+[package]
+name = "kryorbit"
+description = "Orbit keyring manager"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orbit-kit.workspace = true
+orbit-auth = { path = "../orbit-auth" }
+orbit-lock = { path = "../orbit-lock" }
+orbit-i18n = { path = "../orbit-i18n" }
+orbit-look = { path = "../orbit-look" }
+orbit-settings = { path = "../orbit-settings" }
+orbit-xdg = { path = "../orbit-xdg" }
+libc = "=0.2.191"
+qrcodegen = "=1.8.0"
+ring = "=0.17.14"
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "=3.27.0"
+zeroize = "=1.9.2"
+zbus = { version = "=6.6.0", default-features = false, features = ["default-rt", "proxy"] }
+futures-util = "=0.3.34"
+
+[lints]
+workspace = true

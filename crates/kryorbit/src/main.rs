@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
+mod grant;
 mod launch;
+mod provider;
 mod qr;
 mod system;
 mod vault;
@@ -36,6 +38,12 @@ enum Page {
     Launch(usize),
     System,
     Toggle(usize),
+    Access(usize),
+    Import(usize, usize),
+    Rename(usize, usize),
+    Inspect(usize, usize),
+    Replace(usize, usize),
+    Remove(usize, usize),
 }
 use Page::*;
 #[derive(Clone, Copy)]
@@ -44,6 +52,7 @@ enum Cmd {
     Submit,
     Skip,
     Refresh,
+    Chrome,
 }
 struct Ui {
     store: Store,
@@ -53,11 +62,13 @@ struct Ui {
     two: bool,
     entries: Vec<(String, Option<Program>)>,
     rings: Vec<system::Ring>,
+    auto: Vec<Option<String>>,
+    services: Vec<bool>,
     shown: Secret,
     seed: Secret,
     recovery: Secret,
     buttons: Vec<(WidgetId, Cmd)>,
-    fields: [Option<WidgetId>; 6],
+    fields: [Option<WidgetId>; 7],
     message: &'static str,
     deadline: SystemTime,
     delay: Instant,
@@ -90,11 +101,13 @@ impl Ui {
             two: false,
             entries: vec![],
             rings: vec![],
+            auto: vec![],
+            services: vec![],
             shown: Secret::new(),
             seed: Secret::new(),
             recovery: Secret::new(),
             buttons: vec![],
-            fields: [None; 6],
+            fields: [None; 7],
             message: "",
             deadline: SystemTime::now() + Duration::from_secs(120),
             delay: Instant::now(),
@@ -155,6 +168,12 @@ impl Ui {
             View(_) | Display => tr("Schlüssel anzeigen"),
             Delete(_) => tr("Schlüssel endgültig löschen?"),
             Launch(_) => tr("Einmalige Freigabe"),
+            Import(..) => tr("Eintrag nach Kryorbit kopieren"),
+            Remove(..) => tr("Original im Systemschlüsselbund löschen?"),
+            Inspect(..) => tr("Schlüssel anzeigen"),
+            Replace(..) => tr("Originalschlüssel ändern"),
+            Rename(..) => tr("Systemeintrag umbenennen"),
+            Access(_) => tr("App-Freigabe"),
             System | Toggle(_) => tr("Schlüsselbunde der Sitzung"),
         };
         a.add_child(p, Label::new(heading).style(LabelStyle::Bold));
@@ -218,6 +237,18 @@ impl Ui {
                         self.button(a, r, tr("Starten …"), Cmd::Go(Launch(i)))
                     }
                     self.button(a, r, tr("Löschen …"), Cmd::Go(Delete(i)));
+                    if bound {
+                        self.button(
+                            a,
+                            p,
+                            if self.auto[i].is_some() {
+                                tr("Ohne Abfrage aktiv · Widerrufen …")
+                            } else {
+                                tr("Ohne Abfrage starten …")
+                            },
+                            Cmd::Go(Access(i)),
+                        );
+                    }
                 }
                 note(
                     a,
@@ -241,7 +272,14 @@ impl Ui {
                         tr("Geheimer Schlüssel")
                     },
                 );
-                note(a,p,tr("Optional den absoluten Programmpfad angeben. Zum Aufheben der Zuordnung das Feld leeren. Nur vertrauenswürdige Programme mit Kryorbit-Unterstützung auswählen."));
+                if index.is_some_and(|i| self.services[i]) {
+                    note(a,p,tr("Secret Service · Direkter Pfad zur App, zum Beispiel /opt/google/chrome/chrome. Leer lassen, um die App zu entfernen."));
+                } else {
+                    note(a,p,tr("Optional den absoluten Programmpfad angeben. Zum Aufheben der Zuordnung das Feld leeren. Nur vertrauenswürdige Programme mit Kryorbit-Unterstützung auswählen."));
+                }
+                if index.is_some_and(|i| self.auto[i].is_some()) {
+                    note(a,p,tr("Speichern widerruft den automatischen Start. Anschließend bei Bedarf neu freigeben."));
+                }
                 self.fields[5] = Some(
                     a.add_child(
                         p,
@@ -278,11 +316,72 @@ impl Ui {
                     note(a, p, &pr.path.replace('&', "&&"))
                 }
                 if matches!(self.page, Launch(_)) {
+                    if self.services[i] {
+                        note(a,p,tr("Für den Start mit Schlüssel wird ein privater Sitzungsbus verwendet. Die App vorher vollständig beenden."));
+                    }
                     note(a,p,tr("Das Programm erhält den Schlüssel im Klartext und kann ihn speichern. Bereits übergebene Schlüssel lassen sich nicht zurückrufen."));
                     submit = tr("Mit Schlüssel starten");
-                    self.button(a, p, tr("Ohne Schlüssel starten"), Cmd::Skip);
+                    if !self.services[i] {
+                        self.button(a, p, tr("Ohne Schlüssel starten"), Cmd::Skip);
+                    }
                 } else {
                     submit = tr("Endgültig löschen")
+                }
+            }
+            Access(i) => {
+                note(a, p, &self.entries[i].0.replace('&', "&&"));
+                if let Some(pr) = &self.entries[i].1 {
+                    note(a, p, &pr.path.replace('&', "&&"))
+                }
+                if self.auto[i].is_some() {
+                    note(a,p,tr("Entfernt die Freigabe und den zusätzlichen Menüeintrag. Bereits übergebene Schlüssel bleiben der laufenden App bekannt."));
+                    submit = tr("Freigabe widerrufen");
+                } else {
+                    note(a,p,tr("Im Startmenü entsteht ein zusätzlicher Eintrag mit dem Zusatz (Kryorbit). Die App vorher vollständig beenden."));
+                    note(a,p,tr("Nur dieser Schlüssel wird separat für das Benutzerkonto verschlüsselt. Auch bei gesperrtem Tresor können Prozesse desselben Kontos diese Kopie entschlüsseln. Master-Passwort und 2FA schützen diese Kopie nicht."));
+                    if self.services[i] {
+                        note(a,p,tr("Die Freigabe gilt auch für den normalen Start aus Orbit, sofern der Menüeintrag das Programm direkt ohne Argumente öffnet. Chrome und Chromium werden unterstützt."));
+                        note(a,p,tr("Der private Sitzungsbus stellt nur diesen Eintrag zum Lesen bereit. Andere Desktop-Dienste können fehlen. Nur mit passendem Schlüssel starten."));
+                    }
+                    submit = tr("Für diese App erlauben");
+                }
+            }
+            Inspect(i, j) | Replace(i, j) => {
+                let item = &self.rings[i].items[j];
+                note(a, p, &item.label.replace('&', "&&"));
+                if matches!(self.page, Replace(..)) {
+                    note(a,p,tr("Nur Textwerte ersetzen. Ein geänderter Verschlüsselungsschlüssel kann gespeicherte Daten unlesbar machen. Kopien in Kryorbit bleiben unverändert."));
+                    self.password(a, p, 3, tr("Neuer Wert"));
+                    self.password(a, p, 1, tr("Neuen Wert wiederholen"));
+                    submit = tr("Original ersetzen");
+                } else {
+                    submit = tr("Schlüssel anzeigen");
+                }
+            }
+            Import(i, j) | Rename(i, j) | Remove(i, j) => {
+                let item = &self.rings[i].items[j];
+                note(a, p, &item.label.replace('&', "&&"));
+                if let Some(app) = &item.app {
+                    note(a, p, &app.replace('&', "&&"))
+                }
+                if matches!(self.page, Remove(..)) {
+                    note(a,p,tr("Das Löschen kann gespeicherte Anmeldungen unbrauchbar machen. Eine Kopie in Kryorbit wird dadurch nicht gelöscht."));
+                    submit = tr("Original endgültig löschen");
+                } else {
+                    self.fields[4] = Some(a.add_child(
+                        p,
+                        TextField::new(&item.label).placeholder(tr("Bezeichnung")),
+                    ));
+                    if matches!(self.page, Import(..)) {
+                        note(a,p,tr("Das Original bleibt erhalten. Der angegebene App-Name ist ein Hinweis des alten Dienstes und kein Identitätsnachweis. Den direkten Programmpfad selbst prüfen."));
+                        note(a,p,tr("Optionaler Programmpfad, etwa /opt/google/chrome/chrome. Automatische Freigabe anschließend unter Meine Schlüssel aktivieren."));
+                        self.fields[5] =
+                            Some(a.add_child(p, TextField::new("").placeholder(tr("/usr/bin/…"))));
+                        if std::path::Path::new("/opt/google/chrome/chrome").is_file() {
+                            self.button(a, p, tr("Google Chrome auswählen"), Cmd::Chrome);
+                        }
+                        submit = tr("Kopie anlegen");
+                    }
                 }
             }
             System | Toggle(_) => {
@@ -312,6 +411,28 @@ impl Ui {
                             },
                             Cmd::Go(Toggle(i)),
                         );
+                        if self.rings[i].missing > 0 {
+                            note(a,p,tr("Einige Einträge sind gesperrt oder nicht mehr verfügbar. Nach dem Entsperren erneut laden."));
+                        }
+                        for j in 0..self.rings[i].items.len() {
+                            let item = &self.rings[i].items[j];
+                            a.add_child(p, Separator::horizontal());
+                            note(a, p, &item.label.replace('&', "&&"));
+                            if let Some(app) = &item.app {
+                                note(a, p, &app.replace('&', "&&"))
+                            }
+                            if item.locked || self.rings[i].locked {
+                                note(a, p, tr("Gesperrt"));
+                                continue;
+                            }
+                            let line = row(a, p);
+                            self.button(a, line, tr("Anzeigen …"), Cmd::Go(Inspect(i, j)));
+                            self.button(a, line, tr("Ändern …"), Cmd::Go(Replace(i, j)));
+                            self.button(a, line, tr("Kopieren …"), Cmd::Go(Import(i, j)));
+                            self.button(a, line, tr("Umbenennen …"), Cmd::Go(Rename(i, j)));
+                            self.button(a, line, tr("Löschen …"), Cmd::Go(Remove(i, j)));
+                        }
+                        a.add_child(p, Separator::horizontal());
                     }
                 }
             }
@@ -327,6 +448,14 @@ impl Ui {
             if self.first || self.page == Change {
                 self.password(a, p, 1, tr("Neues Master-Passwort (mindestens 15 Zeichen)"));
                 self.password(a, p, 2, tr("Master-Passwort wiederholen"));
+            }
+            if self.two && self.needs_code() {
+                self.password(
+                    a,
+                    p,
+                    6,
+                    tr("Aktueller 2FA-Code · bei Wiederverwendung nächsten Code abwarten"),
+                );
             }
             if self.page == Enroll {
                 self.password(a, p, 3, tr("Sechsstelliger Code"))
@@ -365,6 +494,8 @@ impl Ui {
         self.recovery.clear();
         if page == Locked {
             self.entries.clear();
+            self.auto.clear();
+            self.services.clear();
             self.session = false;
             self.two = false;
             self.rings.clear();
@@ -381,6 +512,24 @@ impl Ui {
         self.deadline
             .duration_since(SystemTime::now())
             .map_or(true, |d| d > Duration::from_secs(120))
+    }
+    fn needs_code(&self) -> bool {
+        matches!(
+            self.page,
+            Launch(_)
+                | Access(_)
+                | Import(..)
+                | Remove(..)
+                | Rename(..)
+                | Inspect(..)
+                | Replace(..)
+                | Edit(_)
+                | Delete(_)
+                | Disable
+                | Change
+                | Toggle(_)
+                | View(_)
+        )
     }
     fn act(&mut self, a: &mut App, c: Cmd) -> Result<bool> {
         self.message = "";
@@ -447,6 +596,19 @@ impl Ui {
             self.go(Locked)?;
             return Err(Error::Changed);
         }
+        if self.session && !self.auto.iter().eq(v.entries.iter().map(|e| &e.automatic)) {
+            self.go(Locked)?;
+            return Err(Error::Changed);
+        }
+        if self.two && self.needs_code() {
+            let code = read(a, self.fields[6]);
+            if code.len() != 6 || !code.expose().iter().all(u8::is_ascii_digit) {
+                return Err(Error::Auth);
+            }
+            v.verify(&code, vault::step()?)?;
+            self.store.save(&v, &pw, false)?;
+        }
+        let mut created = None;
         let mut write = true;
         match self.page {
             Locked => {
@@ -468,13 +630,77 @@ impl Ui {
                 self.deadline = SystemTime::now() + Duration::from_secs(20);
                 return Ok(false);
             }
+            Access(i) => {
+                let entry = &mut v.entries[i];
+                if let Some(id) = entry.automatic.take() {
+                    grant::revoke(&self.store.dir, &id)?;
+                } else {
+                    created = Some(grant::enable(&self.store.dir, entry)?);
+                }
+            }
+            Inspect(i, j) => {
+                let entry = system::selected(&self.rings[i].items[j], system::Action::Copy)?
+                    .ok_or(Error::Changed)?;
+                if entry.value.expose_str().is_none() {
+                    return Err(Error::Invalid);
+                }
+                self.go(Display)?;
+                self.shown = entry.value;
+                self.deadline = SystemTime::now() + Duration::from_secs(20);
+                return Ok(false);
+            }
+            Replace(i, j) => {
+                if answer.is_empty() || !answer.ct_eq(new.expose()) {
+                    return Err(Error::Invalid);
+                }
+                system::selected(&self.rings[i].items[j], system::Action::Replace(&answer))?;
+                return Ok(true);
+            }
+            Import(i, j) | Rename(i, j) | Remove(i, j) => {
+                let item = &self.rings[i].items[j];
+                if matches!(self.page, Remove(..)) {
+                    system::selected(item, system::Action::Delete)?;
+                    return Ok(true);
+                }
+                let name = text(a, self.fields[4]);
+                if name.is_empty()
+                    || name.chars().count() > 256
+                    || name.chars().any(char::is_control)
+                {
+                    return Err(Error::Invalid);
+                }
+                if matches!(self.page, Rename(..)) {
+                    system::selected(item, system::Action::Rename(&name))?;
+                    return Ok(true);
+                }
+                if v.entries.iter().any(|e| e.name == name) {
+                    return Err(Error::Invalid);
+                }
+                let path = text(a, self.fields[5]);
+                let program = if path.is_empty() {
+                    None
+                } else {
+                    let (pr, _) = Program::inspect(&path)?;
+                    if pr.path != path || !path.is_ascii() {
+                        return Err(Error::Invalid);
+                    }
+                    Some(pr)
+                };
+                let mut entry =
+                    system::selected(item, system::Action::Copy)?.ok_or(Error::Changed)?;
+                entry.name = name;
+                provider::validate(&path, entry.service.as_ref())?;
+                entry.program = program;
+                v.entries.push(entry);
+                self.rings.clear();
+            }
             Change => {}
             Disable => v.disable(),
             Edit(index) => {
                 let name = text(a, self.fields[4]);
                 let path = text(a, self.fields[5]);
                 if name.is_empty()
-                    || name.chars().count() > 64
+                    || name.chars().count() > 256
                     || name.chars().any(char::is_control)
                     || v.entries
                         .iter()
@@ -492,8 +718,17 @@ impl Ui {
                     }
                     Some(pr)
                 };
+                provider::validate(
+                    &path,
+                    index
+                        .and_then(|i| v.entries.get(i))
+                        .and_then(|e| e.service.as_ref()),
+                )?;
                 if let Some(i) = index {
                     let e = v.entries.get_mut(i).ok_or(Error::Changed)?;
+                    if let Some(id) = e.automatic.take() {
+                        grant::revoke(&self.store.dir, &id)?;
+                    }
                     e.name = name;
                     e.program = program;
                     if !answer.is_empty() {
@@ -507,6 +742,8 @@ impl Ui {
                         name,
                         program,
                         value: answer,
+                        service: None,
+                        automatic: None,
                     });
                 }
             }
@@ -514,12 +751,20 @@ impl Ui {
                 if i >= v.entries.len() {
                     return Err(Error::Changed);
                 }
+                if let Some(id) = &v.entries[i].automatic {
+                    grant::revoke(&self.store.dir, id)?;
+                }
                 v.entries.remove(i);
             }
             Launch(i) => {
                 let e = v.entries.get(i).ok_or(Error::Changed)?;
                 if e.program != self.entries[i].1 || e.name != self.entries[i].0 {
                     return Err(Error::Changed);
+                }
+                if e.service.is_some() {
+                    provider::launch(v.entries.remove(i), false)?;
+                    self.go(Home)?;
+                    return Ok(false);
                 }
                 e.program
                     .as_ref()
@@ -531,13 +776,22 @@ impl Ui {
             _ => return Err(Error::Invalid),
         }
         if write {
-            self.store
-                .save(&v, if change { &new } else { &pw }, self.first)?;
+            if let Err(e) = self
+                .store
+                .save(&v, if change { &new } else { &pw }, self.first)
+            {
+                if let Some(id) = created {
+                    let _ = grant::revoke(&self.store.dir, &id);
+                }
+                return Err(e);
+            }
         }
         self.failures = 0;
         self.first = false;
         self.session = true;
         self.two = !v.seed.is_empty();
+        self.auto = v.entries.iter().map(|e| e.automatic.clone()).collect();
+        self.services = v.entries.iter().map(|e| e.service.is_some()).collect();
         self.entries = v.entries.into_iter().map(|e| (e.name, e.program)).collect();
         self.go(Home)?;
         Ok(false)
@@ -561,6 +815,29 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     orbit_i18n::add_catalog(orbit_lock::CATALOG_EN);
     let settings = orbit_settings::Store::from_env();
     orbit_settings::language::apply(&settings);
+    let mut args = std::env::args().skip(1);
+    if let Some(cmd) = args.next() {
+        if cmd != "--start" && cmd != "--approved" {
+            return Err(tr("Unbekannter Startbefehl.").into());
+        }
+        let id = args.next().ok_or(tr("Freigabe fehlt."))?;
+        let expected = if cmd == "--approved" {
+            Some(args.next().ok_or(tr("Freigabe fehlt."))?)
+        } else {
+            None
+        };
+        if args.next().is_some() {
+            return Err(tr("Unbekannter Startbefehl.").into());
+        }
+        return grant::start(
+            &orbit_xdg::BaseDirs::from_process()
+                .data_home
+                .join("kryorbit"),
+            &id,
+            expected.as_deref(),
+        )
+        .map_err(|_| tr("Start verweigert. Freigabe und Programm in Kryorbit prüfen.").into());
+    }
     let store = Store::open(
         orbit_xdg::BaseDirs::from_process()
             .data_home
@@ -642,6 +919,14 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 return;
             };
             let Some(a) = rt.ui(w) else { return };
+            if matches!(cmd, Cmd::Chrome) {
+                if let Some(id) = u.fields[5] {
+                    a.with_widget::<TextField, _>(id, |f, c| {
+                        f.set_text(c, "/opt/google/chrome/chrome")
+                    });
+                }
+                return;
+            }
             match u.act(a, cmd) {
                 Ok(true) => {
                     let action = if let Toggle(i) = u.page {

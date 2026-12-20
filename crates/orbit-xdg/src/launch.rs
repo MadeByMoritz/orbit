@@ -280,6 +280,55 @@ pub fn spawn_detached(cmd: &Command) -> Result<u32, LaunchError> {
     Ok(pid)
 }
 
+/// Only ordinary, argument-free desktop starts may use a Kryorbit grant.
+/// The broker checks the encrypted binding before starting the pinned file.
+fn approved_start(cmd: &mut Command, entry: &DesktopEntry, home: &std::path::Path) {
+    if !entry.path.starts_with("/usr/share/applications") || entry.terminal || !cmd.args.is_empty()
+    {
+        return;
+    }
+    let binary = match cmd.program.as_str() {
+        "/usr/bin/google-chrome-stable" | "/usr/bin/google-chrome" => "/opt/google/chrome/chrome",
+        "/usr/bin/chromium" => "/usr/lib/chromium/chromium",
+        path if path.starts_with("/usr/bin/")
+            || path.starts_with("/opt/")
+            || path.starts_with("/usr/lib/") =>
+        {
+            path
+        }
+        _ => return,
+    };
+    let Some(label) = std::path::Path::new(binary)
+        .file_name()
+        .and_then(|n| n.to_str())
+    else {
+        return;
+    };
+    let file = home.join("kryorbit").join(format!("launch-{label}"));
+    let Ok(metadata) = file.symlink_metadata() else {
+        return;
+    };
+    if !metadata.is_file() || metadata.len() > 4096 {
+        return;
+    }
+    let Ok(content) = std::fs::read_to_string(file) else {
+        return;
+    };
+    let Some((id, expected)) = content.split_once('\n') else {
+        return;
+    };
+    if expected != binary
+        || id.len() != 32
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || matches!(b, b'2'..=b'7'))
+    {
+        return;
+    }
+    cmd.args = vec!["--approved".into(), id.to_owned(), binary.to_owned()];
+    cmd.program = "/usr/bin/kryorbit".into();
+}
+
 /// Builds and starts all commands for an entry. Returns the PIDs.
 pub fn launch_entry(
     entry: &DesktopEntry,
@@ -288,7 +337,13 @@ pub fn launch_entry(
     options: &LaunchOptions,
     env: &Env,
 ) -> Result<Vec<u32>, LaunchError> {
-    let cmds = commands_for_entry(entry, action, targets, options, env)?;
+    let mut cmds = commands_for_entry(entry, action, targets, options, env)?;
+    if action.is_none() && targets.is_empty() {
+        let home = BaseDirs::from_env(env).data_home;
+        for cmd in &mut cmds {
+            approved_start(cmd, entry, &home);
+        }
+    }
     cmds.iter().map(spawn_detached).collect()
 }
 
@@ -327,6 +382,36 @@ mod tests {
 
     fn entry(text: &str) -> DesktopEntry {
         DesktopEntry::parse(text.as_bytes(), Path::new("/a/x.desktop"), None).unwrap()
+    }
+
+    #[test]
+    fn kryorbit_only_routes_the_registered_application() {
+        let home = tempfile::tempdir().unwrap();
+        let dir = home.path().join("kryorbit");
+        std::fs::create_dir(&dir).unwrap();
+        let mut e=entry("[Desktop Entry]\nType=Application\nName=Example\nExec=/usr/bin/google-chrome-stable %U\n");
+        e.path = "/usr/share/applications/google-chrome.desktop".into();
+        let cmd = Command::from_argv(vec!["/usr/bin/google-chrome-stable".into()]).unwrap();
+        let mut normal = cmd.clone();
+        approved_start(&mut normal, &e, home.path());
+        assert_eq!(normal, cmd);
+        let id = "A".repeat(32);
+        std::fs::write(
+            dir.join("launch-chrome"),
+            format!("{id}\n/opt/google/chrome/chrome"),
+        )
+        .unwrap();
+        approved_start(&mut normal, &e, home.path());
+        assert_eq!(normal.program, "/usr/bin/kryorbit");
+        assert_eq!(normal.args[1], id);
+        let mut other = cmd.clone();
+        other.program = "/opt/unrelated/chrome".into();
+        approved_start(&mut other, &e, home.path());
+        assert_ne!(other.program, normal.program);
+        let mut args = cmd.clone();
+        args.args.push("--incognito".into());
+        approved_start(&mut args, &e, home.path());
+        assert_eq!(args.program, cmd.program);
     }
 
     #[test]

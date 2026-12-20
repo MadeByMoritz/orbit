@@ -6,8 +6,9 @@ Depends:
  ${shlibs:Depends},
  libsodium23,
  orbit-theme-icons,
-Recommends:
- gnome-keyring,
+ dbus-daemon,
+ libsecret-1-0,
+ systemd (>= 256),
 Description: Kryorbit keyring manager for Orbit
  Manage a private encrypted keyring with optional time-based codes,
- approve one-time key delivery and lock or unlock session keyrings.
+ manage individual items and authorize selected applications.

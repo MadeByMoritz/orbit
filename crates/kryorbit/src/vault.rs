@@ -109,6 +109,10 @@ pub struct Entry {
     #[serde(with = "orbit_auth::secret::bytes")]
     pub value: Secret,
     pub program: Option<crate::launch::Program>,
+    #[serde(default)]
+    pub service: Option<crate::provider::Metadata>,
+    #[serde(default)]
+    pub automatic: Option<String>,
 }
 #[derive(Default, Serialize, Deserialize)]
 pub struct Vault {
@@ -187,7 +191,7 @@ impl Vault {
     }
 }
 pub struct Store {
-    dir: PathBuf,
+    pub(crate) dir: PathBuf,
     _lock: File,
 }
 impl Store {
@@ -329,6 +333,8 @@ mod tests {
             name: "label-for-test".into(),
             value: Secret::from("value-for-test"),
             program: None,
+            service: None,
+            automatic: None,
         });
         s.save(&v, &pw, true).unwrap();
         assert!(s.save(&v, &pw, true).is_err());

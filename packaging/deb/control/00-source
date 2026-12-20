@@ -20,6 +20,7 @@ Build-Depends:
  libpipewire-0.3-dev,
  libpixman-1-dev,
  libseat-dev,
+ libsecret-1-0,
  libsodium23,
  libudev-dev,
  libwayland-dev,

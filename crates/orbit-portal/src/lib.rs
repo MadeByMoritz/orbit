@@ -17,6 +17,7 @@ mod frontend;
 mod oneshot;
 mod screencast;
 mod screenshot;
+mod secret;
 mod service;
 pub mod settings;
 mod values;

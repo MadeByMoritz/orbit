@@ -3,8 +3,10 @@ mod grant;
 mod launch;
 mod provider;
 mod qr;
+mod screen;
 mod system;
 mod vault;
+mod writable;
 use launch::Program;
 use orbit_auth::Secret;
 use orbit_i18n::tr;
@@ -37,6 +39,9 @@ enum Page {
     Change,
     Launch(usize),
     System,
+    Migrate(usize),
+    StartService,
+    Serving,
     Toggle(usize),
     Access(usize),
     Import(usize, usize),
@@ -53,9 +58,13 @@ enum Cmd {
     Skip,
     Refresh,
     Chrome,
+    UntilLock,
 }
 struct Ui {
-    store: Store,
+    store: std::sync::Arc<Store>,
+    running: Option<writable::Running>,
+    screen: Option<screen::Lease>,
+    until_lock: bool,
     first: bool,
     page: Page,
     session: bool,
@@ -64,6 +73,7 @@ struct Ui {
     rings: Vec<system::Ring>,
     auto: Vec<Option<String>>,
     services: Vec<bool>,
+    portals: Vec<Option<String>>,
     shown: Secret,
     seed: Secret,
     recovery: Secret,
@@ -94,7 +104,10 @@ fn text(app: &App, id: Option<WidgetId>) -> String {
 impl Ui {
     fn new(store: Store, first: bool) -> Self {
         Self {
-            store,
+            store: std::sync::Arc::new(store),
+            running: None,
+            screen: None,
+            until_lock: false,
             first,
             page: Locked,
             session: false,
@@ -103,6 +116,7 @@ impl Ui {
             rings: vec![],
             auto: vec![],
             services: vec![],
+            portals: vec![],
             shown: Secret::new(),
             seed: Secret::new(),
             recovery: Secret::new(),
@@ -141,7 +155,9 @@ impl Ui {
         a.set_root(root);
         let top = row(a, root);
         a.add_child(top, Label::new(tr("Kryorbit")).style(LabelStyle::Heading));
-        if self.session {
+        if self.page == Serving {
+            self.button(a, top, tr("Dienst stoppen und sperren"), Cmd::Go(Locked));
+        } else if self.session {
             self.button(a, top, tr("Meine Schlüssel"), Cmd::Go(Home));
             self.button(a, top, tr("Systemschlüsselbunde"), Cmd::Refresh);
             self.button(a, top, tr("Sperren"), Cmd::Go(Locked));
@@ -174,6 +190,9 @@ impl Ui {
             Replace(..) => tr("Originalschlüssel ändern"),
             Rename(..) => tr("Systemeintrag umbenennen"),
             Access(_) => tr("App-Freigabe"),
+            Migrate(_) => tr("Schlüsselbund übernehmen"),
+            StartService => tr("Schreibzugriff für Apps"),
+            Serving => tr("Kryorbit ist als Sitzungsdienst aktiv"),
             System | Toggle(_) => tr("Schlüsselbunde der Sitzung"),
         };
         a.add_child(p, Label::new(heading).style(LabelStyle::Bold));
@@ -205,7 +224,41 @@ impl Ui {
                 }
                 note(a, col, tr("Beide Zeilen ohne Leerzeichen eingeben."));
             }
+            StartService => {
+                note(a,p,tr("Direkte Pfade vertrauenswürdiger Programme eingeben, getrennt durch Doppelpunkte. Keine Interpreter oder Shells freigeben. Alle Instanzen dürfen eigene Einträge lesen, schreiben und löschen."));
+                note(a,p,tr("Zuerst alte Schlüssel übernehmen und über Bearbeiten zuordnen. Automatische Freigaben vorher widerrufen. Der bisherige Dienst muss beendet sein. Kryorbit verdrängt ihn nicht."));
+                self.fields[5] =
+                    Some(a.add_child(p, TextField::new("").placeholder(tr("/usr/bin/…"))));
+                self.button(a, p, tr("Google Chrome auswählen"), Cmd::Chrome);
+                note(a,p,tr("Sandbox-Apps mit portal=org.beispiel.App freigeben. Ohne zugeordneten Portalschlüssel wird ein neuer erzeugt. Bestehende Portalschlüssel unbedingt zuerst zuordnen."));
+                submit = tr("Dienst für zwei Minuten starten");
+            }
+            Serving => {
+                note(a,p,tr("Das Master-Passwort bleibt während der Freigabe im Arbeitsspeicher. Sperren oder Schließen beendet den Dienst. Änderungen werden sofort verschlüsselt gespeichert."));
+                if self.until_lock {
+                    note(a,p,tr("Freigabe bis zur nächsten Bildschirmsperre oder zum Verbindungsabbruch."));
+                } else {
+                    self.button(
+                        a,
+                        p,
+                        tr("Freigabe um zwei Minuten verlängern"),
+                        Cmd::Go(Serving),
+                    );
+                }
+            }
+            Migrate(i) => {
+                let ring = &self.rings[i];
+                note(a, p, &ring.name.replace('&', "&&"));
+                note(
+                    a,
+                    p,
+                    &format!("{} {}", ring.items.len(), tr("Einträge ausgewählt")),
+                );
+                note(a,p,tr("Alle Einträge werden als unabhängige Kopien ohne App-Freigaben gespeichert. Gleiche Einträge werden übersprungen. Die Originale bleiben erhalten. Bei einem Fehler wird nichts importiert."));
+                submit = tr("Alle kopieren");
+            }
             Home => {
+                self.button(a, p, tr("Schreibzugriff für Apps"), Cmd::Go(StartService));
                 let r = row(a, p);
                 self.button(a, r, tr("Schlüssel hinzufügen"), Cmd::Go(Edit(None)));
                 self.button(a, r, tr("Passwort ändern"), Cmd::Go(Change));
@@ -280,15 +333,21 @@ impl Ui {
                 if index.is_some_and(|i| self.auto[i].is_some()) {
                     note(a,p,tr("Speichern widerruft den automatischen Start. Anschließend bei Bedarf neu freigeben."));
                 }
+                let portal = index
+                    .and_then(|i| self.portals[i].as_ref())
+                    .map(|id| format!("portal={id}"));
+                if index.is_some_and(|i| self.services[i]) {
+                    note(a,p,tr("Für eine Sandbox-App statt des Pfads portal=org.beispiel.App eingeben. Nur den passenden Portalschlüssel zuordnen."));
+                }
                 self.fields[5] = Some(
                     a.add_child(
                         p,
-                        TextField::new(
+                        TextField::new(portal.as_deref().unwrap_or_else(|| {
                             index
                                 .map(|i| &self.entries[i])
                                 .and_then(|x| x.1.as_ref())
-                                .map_or("", |x| &x.path),
-                        )
+                                .map_or("", |x| &x.path)
+                        }))
                         .placeholder(tr("/usr/bin/…")),
                     ),
                 );
@@ -411,6 +470,13 @@ impl Ui {
                             },
                             Cmd::Go(Toggle(i)),
                         );
+                        if !self.rings[i].locked
+                            && self.rings[i].missing == 0
+                            && !self.rings[i].items.is_empty()
+                            && !self.rings[i].items.iter().any(|e| e.locked)
+                        {
+                            self.button(a, p, tr("Schlüsselbund übernehmen"), Cmd::Go(Migrate(i)));
+                        }
                         if self.rings[i].missing > 0 {
                             note(a,p,tr("Einige Einträge sind gesperrt oder nicht mehr verfügbar. Nach dem Entsperren erneut laden."));
                         }
@@ -441,7 +507,7 @@ impl Ui {
             }
             Change => {}
         }
-        if !matches!(self.page, Home | System | Display) {
+        if !matches!(self.page, Home | System | Display | Serving) {
             if !self.first {
                 self.password(a, p, 0, tr("Master-Passwort"));
             }
@@ -470,6 +536,14 @@ impl Ui {
             }
             let r = row(a, p);
             self.button(a, r, submit, Cmd::Submit);
+            if self.page == StartService && screen::active(&self.screen) {
+                self.button(
+                    a,
+                    p,
+                    tr("Stattdessen bis zur Bildschirmsperre starten"),
+                    Cmd::UntilLock,
+                );
+            }
             if self.page != Locked {
                 self.button(
                     a,
@@ -493,9 +567,12 @@ impl Ui {
         self.seed.clear();
         self.recovery.clear();
         if page == Locked {
+            self.running = None;
+            self.until_lock = false;
             self.entries.clear();
             self.auto.clear();
             self.services.clear();
+            self.portals.clear();
             self.session = false;
             self.two = false;
             self.rings.clear();
@@ -509,6 +586,9 @@ impl Ui {
         Ok(())
     }
     fn expired(&self) -> bool {
+        if self.until_lock && self.page == Serving {
+            return !screen::active(&self.screen);
+        }
         self.deadline
             .duration_since(SystemTime::now())
             .map_or(true, |d| d > Duration::from_secs(120))
@@ -517,6 +597,8 @@ impl Ui {
         matches!(
             self.page,
             Launch(_)
+                | StartService
+                | Migrate(_)
                 | Access(_)
                 | Import(..)
                 | Remove(..)
@@ -560,6 +642,7 @@ impl Ui {
                 }
                 return Err(Error::Invalid);
             }
+            Cmd::UntilLock if self.page == StartService && screen::active(&self.screen) => {}
             Cmd::Submit => {}
             _ => return Err(Error::Invalid),
         }
@@ -628,6 +711,29 @@ impl Ui {
                 self.go(Display)?;
                 self.shown = v.entries.remove(i).value;
                 self.deadline = SystemTime::now() + Duration::from_secs(20);
+                return Ok(false);
+            }
+            Migrate(i) => match system::migrate(&self.rings[i], &mut v) {
+                Ok(0) => {
+                    self.message = tr("Alle Einträge sind bereits vorhanden.");
+                    return Ok(false);
+                }
+                Ok(_) => {
+                    self.rings.clear();
+                    self.message =
+                        tr("Schlüsselbund kopiert. App-Zuordnungen unter Bearbeiten prüfen.");
+                }
+                Err(_) => {
+                    self.message=tr("Übernahme abgebrochen. Sperrstatus, Änderungen, Größe und verfügbaren Platz prüfen.");
+                    return Ok(false);
+                }
+            },
+            StartService => {
+                let paths = text(a, self.fields[5]);
+                match writable::Running::start(self.store.clone(),pw,v,&paths,self.screen.clone()){
+                    Ok(service)=>{self.running=Some(service);self.until_lock=matches!(c,Cmd::UntilLock);self.go(Serving)?;}
+                    Err(_)=>self.message=tr("Start fehlgeschlagen. Programmpfade, automatische Freigaben und laufende Schlüsseldienste prüfen."),
+                }
                 return Ok(false);
             }
             Access(i) => {
@@ -709,7 +815,20 @@ impl Ui {
                 {
                     return Err(Error::Invalid);
                 }
-                let program = if path.is_empty() {
+                let portal = path.strip_prefix("portal=");
+                if let Some(id) = portal {
+                    if !writable::valid_id(id)
+                        || index.is_none_or(|i| !self.services[i])
+                        || self
+                            .portals
+                            .iter()
+                            .enumerate()
+                            .any(|(i, old)| Some(i) != index && old.as_deref() == Some(id))
+                    {
+                        return Err(Error::Invalid);
+                    }
+                }
+                let program = if path.is_empty() || portal.is_some() {
                     None
                 } else {
                     let (pr, _) = Program::inspect(&path)?;
@@ -731,6 +850,9 @@ impl Ui {
                     }
                     e.name = name;
                     e.program = program;
+                    if let Some(m) = e.service.as_mut() {
+                        m.portal = portal.map(str::to_owned);
+                    }
                     if !answer.is_empty() {
                         e.value = answer
                     }
@@ -791,6 +913,11 @@ impl Ui {
         self.session = true;
         self.two = !v.seed.is_empty();
         self.auto = v.entries.iter().map(|e| e.automatic.clone()).collect();
+        self.portals = v
+            .entries
+            .iter()
+            .map(|e| e.service.as_ref().and_then(|m| m.portal.clone()))
+            .collect();
         self.services = v.entries.iter().map(|e| e.service.is_some()).collect();
         self.entries = v.entries.into_iter().map(|e| (e.name, e.program)).collect();
         self.go(Home)?;
@@ -855,6 +982,19 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         desc.min_size = Some(Size::new(620., 400.));
         let w = rt.open_window(desc, |a| ui.draw(a))?;
         let ui = Rc::new(RefCell::new(ui));
+        let state = ui.clone();
+        let events = rt.channel(move |rt, lease: Option<screen::Lease>| {
+            let mut u = state.borrow_mut();
+            if lease.is_none() || u.until_lock {
+                let _ = u.go(Locked);
+                u.message = "";
+                if let Some(a) = rt.ui(w) {
+                    u.draw(a)
+                }
+            }
+            u.screen = lease;
+        })?;
+        screen::follow(move |lease| events.send(lease));
         let state = ui.clone();
         let tx = rt.channel(
             move |rt, (generation, result): (u64, zbus::Result<Vec<system::Ring>>)| {

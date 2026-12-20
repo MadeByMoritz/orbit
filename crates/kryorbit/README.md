@@ -72,3 +72,73 @@ Prozesse mit denselben Benutzerrechten können diese Kopie entschlüsseln.
 Nur auf einem vertrauenswürdigen Konto aktivieren. Programmname und Pfad
 sind in den Startdateien sichtbar. Die Freigabe schützt weder vor einem
 kompromittierten Konto noch vor Zugriff über den ursprünglichen Dienst.
+
+## Umstieg auf Kryorbit
+
+Ab Orbit 1.1.7 kann Kryorbit für freigegebene Anwendungen den D-Bus-Namen
+`org.freedesktop.secrets` übernehmen, sobald er frei ist. Ein laufender
+Dienst wird weder beendet noch verdrängt. Ein Update migriert keine Daten
+automatisch. Diese Version hat kein unabhängiges Sicherheitsaudit.
+
+1. Vor dem Umstieg die bisherigen Schlüsselbunde und den geschlossenen
+   Kryorbit-Tresor sichern. Anwendungen beenden.
+2. Unter **Systemschlüsselbunde** den gewünschten Schlüsselbund entsperren,
+   **Schlüsselbund übernehmen** wählen und mit Master-Passwort und ggf.
+   aktuellem 2FA-Code bestätigen. Jeden dauerhaften Schlüsselbund einzeln
+   überprüfen. Flüchtige Sitzungsschlüssel nur bei Bedarf kopieren.
+3. Unter **Meine Schlüssel** die Kopien überprüfen und über **Bearbeiten**
+   die zugehörigen Programme mit ihrem direkten ausführbaren Pfad zuordnen.
+   Die Kopien erben keine Rechte. Vor dem Start mit einem vorhandenen
+   Browserprofil dessen bisherigen Schlüssel zuordnen. Eine Anwendung kann
+   sonst einen neuen Schlüssel erzeugen und alte Daten nicht mehr lesen.
+4. Zum Test eine Sitzung ohne den bisherigen Schlüsseldienst verwenden.
+   Unter **Schreibzugriff für Apps** die absoluten Programmpfade durch
+   Doppelpunkte getrennt eingeben und die Freigabe bestätigen.
+   Erst jetzt die Apps starten. Nach dem Test sperren und erneut entsperren,
+   um die gespeicherten Werte zu prüfen. Originale für die Rückkehr aufbewahren.
+   Änderungen in beiden Diensten werden nicht synchronisiert.
+
+Der Import prüft den Stand der Einträge erneut. Gleiche Einträge werden
+übersprungen, Namenskonflikte mit einer Nummer aufgelöst. Bei gesperrten,
+geänderten oder zu großen Einträgen bricht die Übernahme ab. In diesem Fall
+passende Einträge einzeln kopieren. Der Tresor fasst 128 Einträge mit je
+1 bis 1024 Bytes. Die alte Sammlung, ihr Passwort und ihre Zugriffsregeln
+werden nicht in die neue gemeinsame Sammlung übernommen.
+
+### Schreibzugriff und Grenzen
+
+Die Freigabe gilt für bis zu 16 Programme und Portal-IDs zusammen.
+Alle Prozesse desselben zugelassenen Programms teilen sich den Zugriff
+auf seine zugeordneten Secret-Service-Einträge. Keine Shells, Interpreter
+oder gemeinsam genutzten Laufzeitprogramme freigeben. Änderungen am
+Programm erfordern eine erneute Zuordnung. Der Schutz setzt ein
+vertrauenswürdiges Benutzerkonto voraus.
+
+Der Dienst unterstützt die Standardsammlung, Suche, Anlegen, Ersetzen,
+Ändern von Wert, Bezeichnung und Attributen sowie Löschen. Unterstützt
+werden lokale D-Bus-Sitzungen mit dem Verfahren `plain`. Der Transport
+ist dabei nicht zusätzlich verschlüsselt. Speicherung erfolgt verschlüsselt
+im Tresor. Die Freigabe hält das Master-Passwort im Speicher und endet
+beim Sperren von Kryorbit, beim Beenden oder nach zwei Minuten. Sie lässt
+sich im Fenster verlängern. Bei aktiver Verbindung zum Orbit-Compositor
+kann die Freigabe alternativ bis zur Bildschirmsperre gelten. Beim Verlust
+der Verbindung verfällt sie. Kein automatischer Start bei der Anmeldung.
+Anwendungen mit eigenen Sammlungen oder zwingend verschlüsselten
+D-Bus-Sitzungen sind nicht abgedeckt. Die automatische Freigabe aus 1.1.6
+bleibt ein separater Lesezugriff. Vor dem Schreibzugriff für dieselbe
+Anwendung muss sie widerrufen werden.
+
+### Sandbox-Apps
+
+Das Secret-Portal von Orbit verwendet Kryorbit, wenn das bisherige
+GNOME-Portal nicht installiert ist. Für einen Test mit beiden installierten
+Backends kann in der persönlichen Portal-Konfiguration unter
+`[preferred]` der Eintrag `org.freedesktop.impl.portal.Secret=pinkstaros;`
+gewählt werden. Bestehende Konfiguration vorher sichern.
+
+Im kopierten Portalschlüssel unter **Bearbeiten** anstelle des Programmpfads
+z. B. `portal=org.example.App` eintragen. Dieselbe Angabe beim Start des
+Schreibdienstes freigeben. Fehlt die Zuordnung, erzeugt Kryorbit beim
+ersten Abruf einen neuen Schlüssel für diese App. Das Portal liefert den
+app-spezifischen Schlüssel über einen Dateideskriptor. Innerhalb der
+Sandbox gespeicherte einzelne Passwörter werden nicht importiert.

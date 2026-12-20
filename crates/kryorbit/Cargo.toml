@@ -11,6 +11,7 @@ publish.workspace = true
 
 [dependencies]
 orbit-kit.workspace = true
+orbit-ipc.workspace = true
 orbit-auth = { path = "../orbit-auth" }
 orbit-lock = { path = "../orbit-lock" }
 orbit-i18n = { path = "../orbit-i18n" }

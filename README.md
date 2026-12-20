@@ -44,6 +44,8 @@ cargo deny check
 
 ## Kryorbit
 
+Orbit 1.1.7 ergänzt einen schreibbaren Sitzungsdienst für ausdrücklich freigegebene Apps und den [Import bestehender Schlüsselbunde](crates/kryorbit/README.md#umstieg-auf-kryorbit). Die Freigabe gilt für zwei Minuten oder bis zur Bildschirmsperre. Bestehende Dienste werden beim Update nicht abgeschaltet.
+
 Orbit 1.1.6 verwaltet einzelne Sitzungsschlüssel und startet ausgewählte Apps ohne Passwortabfrage. Für freigegebene Kopien stellt Kryorbit einen eigenen, nur lesbaren Secret Service bereit. GNOME Keyring ist dafür keine Voraussetzung. [Einrichtung und Grenzen](crates/kryorbit/README.md#start-ohne-abfrage)
 
 [Kryorbit](crates/kryorbit/README.md) verwaltet private Schlüssel und kann die Schlüsselbunde der Sitzung sperren und entsperren. Das eigene Debian-Paket `kryorbit` gehört ab Orbit 1.1.5 zum Desktop. Die lokale Zwei-Schritt-Prüfung schützt die Bedienung der App. Wer die Tresordatei und das Master-Passwort besitzt, kann sie offline entschlüsseln.

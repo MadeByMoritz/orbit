@@ -17,6 +17,8 @@ type Attributes = HashMap<String, String>;
 type Payload = (Path, Vec<u8>, Vec<u8>, String);
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Metadata {
+    #[serde(default)]
+    pub portal: Option<String>,
     pub attrs: Attributes,
     pub mime: String,
 }
@@ -248,7 +250,7 @@ use std::{
     os::fd::AsRawFd,
     process::{Child, Command, Stdio},
 };
-struct Bus(Child, tempfile::TempDir);
+pub(crate) struct Bus(Child, tempfile::TempDir);
 impl Drop for Bus {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -256,7 +258,7 @@ impl Drop for Bus {
     }
 }
 impl Bus {
-    fn start() -> Result<(Self, String)> {
+    pub(crate) fn start() -> Result<(Self, String)> {
         let dir = tempfile::Builder::new()
             .prefix("kryorbit-")
             .tempdir_in("/tmp")?;
@@ -377,6 +379,7 @@ mod tests {
             name: "Sample".into(),
             value: Secret::from("sample-only"),
             service: Some(Metadata {
+                portal: None,
                 attrs: HashMap::from([("application".into(), "sample".into())]),
                 mime: "text/plain".into(),
             }),

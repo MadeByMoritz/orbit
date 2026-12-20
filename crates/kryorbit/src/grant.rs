@@ -208,6 +208,7 @@ mod tests {
         assert!(!menu(&dir, &id).exists());
         e.automatic = None;
         e.service = Some(crate::provider::Metadata {
+            portal: None,
             attrs: Default::default(),
             mime: "text/plain".into(),
         });

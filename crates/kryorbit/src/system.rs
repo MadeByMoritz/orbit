@@ -125,6 +125,58 @@ pub fn run(action: Option<(Path, bool)>) -> zbus::Result<Vec<Ring>> {
         Ok(out)
     })
 }
+/// Stage a complete snapshot before adding anything to the vault.
+pub fn migrate(ring: &Ring, v: &mut crate::vault::Vault) -> Result<usize> {
+    if ring.locked
+        || ring.missing != 0
+        || ring.items.is_empty()
+        || ring.items.iter().any(|e| e.locked)
+    {
+        return Err(Error::Changed);
+    }
+    let mut staged = Vec::<Entry>::new();
+    for item in &ring.items {
+        let mut entry = selected(item, Action::Copy)?.ok_or(Error::Changed)?;
+        if v.entries.iter().chain(&staged).any(|e| {
+            e.service == entry.service
+                && e.value.ct_eq(entry.value.expose())
+                && (e.name == entry.name || e.name.starts_with(&format!("{} (", entry.name)))
+        }) {
+            continue;
+        }
+        if v.entries.len() + staged.len() >= crate::vault::MAX
+            || entry.name.chars().any(char::is_control)
+            || entry.name.trim().is_empty()
+        {
+            return Err(Error::Invalid);
+        }
+        let original = entry.name.clone();
+        let mut n = 2;
+        while v
+            .entries
+            .iter()
+            .chain(&staged)
+            .any(|e| e.name == entry.name)
+        {
+            entry.name = format!("{original} ({n})");
+            n += 1;
+        }
+        if entry.name.chars().count() > 256 {
+            return Err(Error::Invalid);
+        }
+        staged.push(entry);
+    }
+    let now = run(None).map_err(|_| Error::Changed)?;
+    if !now
+        .iter()
+        .any(|r| r.path == ring.path && !r.locked && r.missing == 0 && r.items == ring.items)
+    {
+        return Err(Error::Changed);
+    }
+    let count = staged.len();
+    v.entries.extend(staged);
+    Ok(count)
+}
 pub enum Action<'a> {
     Copy,
     Replace(&'a orbit_auth::Secret),
@@ -262,6 +314,7 @@ fn read_value(item: &Item) -> Option<Entry> {
                 automatic: None,
                 value: orbit_auth::Secret::from_bytes(std::slice::from_raw_parts(ptr, n)),
                 service: Some(Metadata {
+                    portal: None,
                     attrs: item.attrs.clone(),
                     mime: CStr::from_ptr(mime).to_string_lossy().into_owned(),
                 }),
@@ -338,6 +391,13 @@ fn isolated_keyring() {
             .flat_map(|r| r.items)
             .find(|i| i.app.as_deref() == Some("sample"))
     };
+    let snapshot = run(None).unwrap();
+    let source = snapshot.iter().find(|r| r.path == login.path).unwrap();
+    let mut vault = crate::vault::Vault::default();
+    assert_eq!(migrate(source, &mut vault).unwrap(), 1);
+    assert_eq!(migrate(source, &mut vault).unwrap(), 0);
+    assert!(vault.entries[0].program.is_none());
+    assert!(vault.entries[0].value.ct_eq(b"test-value"));
     let item = lookup().unwrap();
     assert!(selected(&item, Action::Copy)
         .unwrap()
@@ -346,6 +406,9 @@ fn isolated_keyring() {
         .ct_eq(b"test-value"));
     selected(&item, Action::Rename("Changed")).unwrap();
     assert!(selected(&item, Action::Delete).is_err());
+    let mut untouched = crate::vault::Vault::default();
+    assert!(migrate(source, &mut untouched).is_err());
+    assert!(untouched.entries.is_empty());
     let updated = lookup().unwrap();
     assert_eq!(updated.label, "Changed");
     selected(

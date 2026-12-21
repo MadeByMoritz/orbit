@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
 //! Opt-in per-key user credentials. Never seal a master password or TOTP seed.
 use crate::{
+    crypto,
     launch::Program,
-    vault::{self, Entry, Error, Result},
+    vault::{Entry, Error, Result},
 };
 use std::{
     fs,
@@ -102,7 +103,7 @@ pub fn enable(dir: &Path, entry: &mut Entry) -> Result<String> {
     {
         return Err(Error::Invalid);
     }
-    let id = vault::base32(&vault::random::<20>()?[..]).to_string();
+    let id = crypto::base32(&crypto::random::<20>()?[..]).to_string();
     let mut plain = Zeroizing::new(Vec::with_capacity(16384));
     serde_json::to_writer(&mut *plain, entry).map_err(|_| Error::Invalid)?;
     if plain.len() > 16384 {
@@ -190,8 +191,9 @@ mod tests {
     fn automatic_lifecycle() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("kryorbit");
-        let _store = vault::Store::open(dir.clone()).unwrap();
+        let _store = crate::vault::Store::open(dir.clone()).unwrap();
         let mut e = Entry {
+            id: String::new(),
             name: "Sample".into(),
             value: orbit_auth::Secret::from("sample-only"),
             program: Some(Program::inspect("/usr/bin/true").unwrap().0),
@@ -208,9 +210,8 @@ mod tests {
         assert!(!menu(&dir, &id).exists());
         e.automatic = None;
         e.service = Some(crate::provider::Metadata {
-            portal: None,
-            attrs: Default::default(),
             mime: "text/plain".into(),
+            ..Default::default()
         });
         let id = enable(&dir, &mut e).unwrap();
         let marker = dir.join("launch-true");

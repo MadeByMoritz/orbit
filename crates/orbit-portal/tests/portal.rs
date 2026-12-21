@@ -869,26 +869,3 @@ fn sharing_stops_when_the_portal_disconnects() {
         std::thread::sleep(Duration::from_millis(10));
     }
 }
-
-#[test]
-fn secret_rejects_self_asserted_app_id() {
-    let Some(s) = setup(false) else { return };
-    let conn = connect(&s.bus.address);
-    let handle = ObjectPath::try_from("/org/freedesktop/portal/desktop/request/1_1/key")
-        .unwrap_or_else(|e| panic!("{e}"));
-    let (a, b) = std::os::unix::net::UnixStream::pair().unwrap_or_else(|e| panic!("{e}"));
-    let fd = zbus::OwnedFd::from(std::os::fd::OwnedFd::from(a));
-    let (code, results) = call(
-        &conn,
-        "org.freedesktop.impl.portal.Secret",
-        "RetrieveSecret",
-        &(handle, "org.example.App", fd, opts(vec![])),
-    );
-    assert_eq!(code, 2);
-    assert!(results.is_empty());
-    b.set_nonblocking(true).unwrap_or_else(|e| panic!("{e}"));
-    assert!(!matches!(
-        std::io::Read::read(&mut &b, &mut [0u8; 1]),
-        Ok(1)
-    ));
-}

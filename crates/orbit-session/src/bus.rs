@@ -7,6 +7,7 @@
 //! log line; the session works without them.
 
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use tracing::{debug, info};
 use zbus::{Connection, OwnedObjectPath};
@@ -14,11 +15,12 @@ use zbus::{Connection, OwnedObjectPath};
 const SYSTEMD: &str = "org.freedesktop.systemd1";
 const SYSTEMD_PATH: &str = "/org/freedesktop/systemd1";
 const MANAGER: &str = "org.freedesktop.systemd1.Manager";
+const UNIT: &str = "org.freedesktop.systemd1.Unit";
 
 async fn proxy<'a>(
     conn: &'a Connection,
     dest: &'static str,
-    path: &'static str,
+    path: &'a str,
     iface: &'static str,
 ) -> zbus::Result<zbus::Proxy<'a>> {
     zbus::proxy::Builder::new(conn)
@@ -88,6 +90,30 @@ impl Bus {
                 debug!(count = vars.len(), "environment exported");
             }
             Err(e) => info!("environment not exported: {e}"),
+        }
+    }
+
+    /// Start a unit and wait until it is ready, `limit` at most.
+    pub fn start(&self, unit: &str, limit: Duration) {
+        let since = Instant::now();
+        let result = zbus::block_on(async {
+            let p = proxy(&self.conn, SYSTEMD, SYSTEMD_PATH, MANAGER).await?;
+            // Another session of the same user may have left it running.
+            let _: OwnedObjectPath = p.call("RestartUnit", &(unit, "replace")).await?;
+            let path: OwnedObjectPath = p.call("LoadUnit", &(unit,)).await?;
+            let u = proxy(&self.conn, SYSTEMD, path.as_str(), UNIT).await?;
+            // The job is gone once the service said it is ready, or failed.
+            while u.get_property::<(u32, OwnedObjectPath)>("Job").await?.0 != 0 {
+                if since.elapsed() > limit {
+                    return Ok("still starting".to_owned());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            u.get_property::<String>("ActiveState").await
+        });
+        match result {
+            Ok(state) => info!(%unit, %state, ms = since.elapsed().as_millis() as u64, "service"),
+            Err(e) => info!("{unit} not started: {e}"),
         }
     }
 

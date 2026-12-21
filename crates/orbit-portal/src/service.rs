@@ -632,7 +632,6 @@ impl Service {
                         let changes = crate::screencast::owner_changes(&conn).await?;
                         let server = conn.object_server();
                         server.at(PATH, FileChooser { core: core.clone() }).await?;
-                        server.at(PATH, crate::secret::Secret).await?;
                         server.at(PATH, Settings { core: core.clone() }).await?;
                         server.at(PATH, Screenshot { core: core.clone() }).await?;
                         server.at(PATH, ScreenCast { core: core.clone() }).await?;

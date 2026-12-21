@@ -1,3 +1,5 @@
 usr/bin/kryorbit
+packaging/kryorbit/kryorbit.service usr/lib/systemd/user/
+packaging/kryorbit/kryorbit.portal usr/share/xdg-desktop-portal/portals/
 crates/kryorbit/README.md usr/share/doc/kryorbit/
 packaging/kryorbit/*.desktop usr/share/applications/

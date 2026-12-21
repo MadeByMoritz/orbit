@@ -43,7 +43,10 @@ const DESKTOP_SERVICES: &[&str] = &[
     "xdg-desktop-portal.service",
     "xdg-desktop-portal-gtk.service",
     "orbit-portal.service",
+    KEYRING,
 ];
+/// Kryorbit has to answer before the first program asks for its keys.
+const KEYRING: &str = "kryorbit.service";
 
 const SIGNALS: [libc::c_int; 3] = [libc::SIGTERM, libc::SIGINT, libc::SIGHUP];
 
@@ -312,6 +315,7 @@ fn run() -> Result<ExitCode, String> {
             language::activation_language(selected).into(),
         ));
         bus.export(&vars);
+        bus.start(KEYRING, Duration::from_secs(10));
     }
 
     // Shell parts.

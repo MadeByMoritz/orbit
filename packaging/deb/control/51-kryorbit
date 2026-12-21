@@ -1,14 +1,23 @@
-# requires: bin:kryorbit
+# requires: bin:kryorbit path:packaging/kryorbit
 Package: kryorbit
 Architecture: any
 Depends:
  ${misc:Depends},
  ${shlibs:Depends},
+ dbus-daemon,
+ dbus-user-session,
  libsodium23,
  orbit-theme-icons,
- dbus-daemon,
- libsecret-1-0,
  systemd (>= 256),
-Description: Kryorbit keyring manager for Orbit
- Manage a private encrypted keyring with optional time-based codes,
- manage individual items and authorize selected applications.
+Recommends:
+ xdg-desktop-portal,
+Description: keyring of the Orbit desktop
+ Keeps the keys and passwords of programs in an encrypted vault and hands
+ them out through the Secret Service (org.freedesktop.secrets) and the
+ Secret portal. Every program is allowed on its own: with the master
+ password, optionally with a time-based code, or permanently without a
+ question. Allowing one program never allows another.
+ .
+ Kryorbit copies the keys of GNOME Keyring with their details and leaves the
+ originals unchanged. Both can be installed. Until the user switches, GNOME
+ Keyring stays the service of the session.

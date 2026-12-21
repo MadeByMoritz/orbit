@@ -1,0 +1,21 @@
+# Started by orbit-session before any program of the desktop.
+[Unit]
+Description=Kryorbit, the keyring of the PinkStarOS desktop
+Documentation=man:kryorbit(1)
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/kryorbit --service
+# The runtime directory outlives the session, and another desktop must find
+# its own keyring again. After a crash the redirection stays, so no program
+# reaches another keyring until the restart.
+ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" != success ] || rm -f "$XDG_RUNTIME_DIR/dbus-1/services/org.freedesktop.secrets.service"'
+Restart=on-failure
+RestartSec=100ms
+TimeoutStartSec=15
+Slice=session.slice
+# Options that need a mount namespace do not work here: the service tells
+# programs apart by the files they run and has to see the same ones.
+NoNewPrivileges=yes
+LimitCORE=0
+MemorySwapMax=0

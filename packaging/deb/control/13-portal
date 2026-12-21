@@ -17,6 +17,5 @@ Description: desktop portal backend of the Orbit desktop
  xdg-desktop-portal backend of the Orbit desktop: file chooser, screenshots,
  settings, access and account dialogs for sandboxed and regular
  applications. Interfaces it does not offer fall through to the GTK backend
- or the installed keyring portal. Kryorbit handles approved sandbox
- secrets on systems without GNOME Keyring. Started over D-Bus in sessions
- with XDG_CURRENT_DESKTOP=PinkStarOS.
+ and, for the keys of sandboxed programs, to Kryorbit. Started over D-Bus
+ in sessions with XDG_CURRENT_DESKTOP=PinkStarOS.

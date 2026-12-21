@@ -11,22 +11,30 @@ publish.workspace = true
 
 [dependencies]
 orbit-kit.workspace = true
+orbit-cli = { path = "../orbit-cli" }
 orbit-ipc.workspace = true
 orbit-auth = { path = "../orbit-auth" }
 orbit-lock = { path = "../orbit-lock" }
 orbit-i18n = { path = "../orbit-i18n" }
 orbit-look = { path = "../orbit-look" }
 orbit-settings = { path = "../orbit-settings" }
+orbit-shell = { path = "../orbit-shell" }
 orbit-xdg = { path = "../orbit-xdg" }
+aes = "=0.9.4"
 libc = "=0.2.191"
+num-bigint = "=0.5.1"
 qrcodegen = "=1.8.0"
 ring = "=0.17.14"
+rustix = { workspace = true, features = ["net"] }
 serde.workspace = true
 serde_json.workspace = true
 tempfile = "=3.27.0"
 zeroize = "=1.9.2"
 zbus = "=6.6.0"
+futures-channel = "=0.3.34"
 futures-util = "=0.3.34"
+tracing.workspace = true
+tracing-subscriber.workspace = true
 
 [lints]
 workspace = true

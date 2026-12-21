@@ -15,12 +15,22 @@ const ITEM: &str = "/org/freedesktop/secrets/collection/kryorbit/key";
 const SESSION: &str = "/org/freedesktop/secrets/session/kryorbit";
 type Attributes = HashMap<String, String>;
 type Payload = (Path, Vec<u8>, Vec<u8>, String);
-#[derive(Serialize, Deserialize, Clone, PartialEq)]
+/// How portals name the key they keep for an application.
+pub const PORTAL_SCHEMA: &str = "org.freedesktop.portal.Secret";
+#[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Metadata {
-    #[serde(default)]
+    /// Only in vaults before 1.1.8, which kept it apart from the attributes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portal: Option<String>,
     pub attrs: Attributes,
     pub mime: String,
+    #[serde(default)]
+    pub created: u64,
+    #[serde(default)]
+    pub modified: u64,
+    /// The keyring it was copied from.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub origin: String,
 }
 struct State {
     entry: Entry,
@@ -215,8 +225,8 @@ impl Item {
         session: Path,
         #[zbus(connection)] c: &Connection,
         #[zbus(header)] h: Header<'_>,
-    ) -> fdo::Result<Payload> {
-        self.0.get(session, c, &h).await
+    ) -> fdo::Result<(Payload,)> {
+        Ok((self.0.get(session, c, &h).await?,))
     }
 }
 #[zbus::interface(name = "org.freedesktop.Secret.Session")]
@@ -376,12 +386,13 @@ mod tests {
     use orbit_auth::Secret;
     fn fixture() -> Entry {
         Entry {
+            id: String::new(),
             name: "Sample".into(),
             value: Secret::from("sample-only"),
             service: Some(Metadata {
-                portal: None,
                 attrs: HashMap::from([("application".into(), "sample".into())]),
                 mime: "text/plain".into(),
+                ..Default::default()
             }),
             program: None,
             automatic: None,
@@ -417,13 +428,17 @@ mod tests {
         };
         assert!(addr.starts_with("unix:path=/tmp/kryorbit-"));
         assert_eq!(std::env::var("DBUS_SESSION_BUS_ADDRESS").unwrap(), addr);
-        let rings = crate::system::run(None).unwrap();
-        assert_eq!(rings.len(), 1);
-        let item = &rings[0].items[0];
-        assert_eq!(item.label, "Sample");
-        let result = crate::system::selected(item, crate::system::Action::Copy);
+        let read = || {
+            let source = crate::source::Source::connect()?;
+            let rings = source.rings()?;
+            assert_eq!((rings.len(), rings[0].items.len()), (1, 1));
+            let item = &rings[0].items[0];
+            assert_eq!(item.label, "Sample");
+            source.read(&rings[0], item)
+        };
+        let result: Result<_> = read();
         if std::env::var_os("KRYORBIT_DENY_TEST").is_none() {
-            assert!(result.unwrap().unwrap().value.ct_eq(b"sample-only"));
+            assert!(result.unwrap().value.ct_eq(b"sample-only"));
         } else {
             assert!(result.is_err());
         }

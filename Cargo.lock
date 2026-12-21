@@ -1307,7 +1307,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "komet"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "cosmic-text",
  "orbit-cli",
@@ -1329,23 +1329,31 @@ dependencies = [
 
 [[package]]
 name = "kryorbit"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
+ "aes",
+ "futures-channel",
  "futures-util",
  "libc",
+ "num-bigint",
  "orbit-auth",
+ "orbit-cli",
  "orbit-i18n",
  "orbit-ipc",
  "orbit-kit",
  "orbit-lock",
  "orbit-look",
  "orbit-settings",
+ "orbit-shell",
  "orbit-xdg",
  "qrcodegen",
  "ring",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
  "tempfile",
+ "tracing",
+ "tracing-subscriber",
  "zbus",
  "zeroize",
 ]
@@ -1749,7 +1757,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-admin"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "rustix 1.1.6",
@@ -1758,7 +1766,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-auth"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "libc",
  "serde",
@@ -1771,7 +1779,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-automount"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-files",
@@ -1789,7 +1797,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-calc"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -1806,7 +1814,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-cast"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "aes",
  "ctr",
@@ -1828,11 +1836,11 @@ dependencies = [
 
 [[package]]
 name = "orbit-cli"
-version = "1.1.7"
+version = "1.1.8"
 
 [[package]]
 name = "orbit-clipboard"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "image",
  "orbit-cli",
@@ -1852,7 +1860,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-comp"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "cosmic-text",
  "image",
@@ -1884,7 +1892,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-dialogs"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-files",
@@ -1907,7 +1915,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-files"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "image",
  "libc",
@@ -1921,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-files-app"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-files",
@@ -1944,7 +1952,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-greeterd"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "libc",
  "orbit-auth",
@@ -1962,7 +1970,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-i18n"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "tempfile",
  "toml",
@@ -1971,7 +1979,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-imageview"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "gstreamer",
  "gstreamer-allocators",
@@ -1996,7 +2004,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-ipc"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-i18n",
@@ -2006,7 +2014,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-kit"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "cosmic-text",
  "libc",
@@ -2020,7 +2028,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-lock"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "image",
  "libc",
@@ -2042,7 +2050,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-look"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-kit",
  "orbit-settings",
@@ -2051,7 +2059,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-mtp"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "fuser",
  "libc",
@@ -2064,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-netd"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "rustix 1.1.6",
@@ -2079,7 +2087,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-notes"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "tracing",
  "zbus",
@@ -2087,7 +2095,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-obex"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-i18n",
@@ -2102,7 +2110,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-osk"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-i18n",
@@ -2117,7 +2125,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-picker"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "futures-util",
  "orbit-xdg",
@@ -2127,7 +2135,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-polkit"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-auth",
  "rustix 1.1.6",
@@ -2139,7 +2147,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-polkit-agent"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-auth",
  "orbit-cli",
@@ -2157,7 +2165,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-portal"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "futures-util",
  "orbit-auth",
@@ -2176,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-screencast"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "gbm",
  "pipewire",
@@ -2188,7 +2196,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-session"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "libc",
  "orbit-cli",
@@ -2208,7 +2216,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-settings"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "image",
  "orbit-i18n",
@@ -2223,7 +2231,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-settings-app"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "futures-util",
  "image",
@@ -2257,7 +2265,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-shell"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "libc",
  "orbit-auth",
@@ -2284,7 +2292,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-sysmon"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "libc",
  "orbit-cli",
@@ -2303,7 +2311,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-system"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "futures-util",
  "orbit-netd",
@@ -2320,7 +2328,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-term"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "libc",
  "rustix 1.1.6",
@@ -2331,7 +2339,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-timezone"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-cli",
  "orbit-i18n",
@@ -2345,7 +2353,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-touchpad"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "evdev",
  "orbit-cli",
@@ -2356,7 +2364,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-xdg"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -4109,7 +4117,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask-assets"
-version = "1.1.7"
+version = "1.1.8"
 dependencies = [
  "orbit-kit",
  "png",

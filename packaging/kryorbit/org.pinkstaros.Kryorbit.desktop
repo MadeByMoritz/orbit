@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Kryorbit
-GenericName=Keyring manager
-GenericName[de]=Schlüsselbundverwaltung
-Comment=Manage private keys and session keyrings
-Comment[de]=Private Schlüssel und Systemschlüsselbunde verwalten
+GenericName=Keyring
+GenericName[de]=Schlüsselbund
+Comment=Manage keys and the programs that may use them
+Comment[de]=Schlüssel und ihre Freigaben für Programme verwalten
 Keywords=Keyring;Security;Password;2FA;
 Keywords[de]=Schlüsselbund;Sicherheit;Passwort;2FA;
 Exec=kryorbit

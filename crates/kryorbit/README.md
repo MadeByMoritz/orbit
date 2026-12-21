@@ -1,144 +1,136 @@
 # Kryorbit
 
-Orbit Kit keyring manager for Linux. Start with `kryorbit` or the application menu.
-The interface follows the Orbit language preference. The Debian package is
-`kryorbit`. This first version has not had an independent security audit.
+Der Schlüsselbund von Orbit. Kryorbit bewahrt die Schlüssel und Passwörter von
+Programmen verschlüsselt auf und gibt sie über den Secret Service
+(`org.freedesktop.secrets`) und das Secret-Portal heraus. Jedes Programm wird
+einzeln erlaubt. Eine Freigabe öffnet nie ein anderes Programm.
 
-## Setup and recovery
+Start über das Menü oder mit `kryorbit`. Ein unabhängiges Sicherheitsaudit gibt
+es bisher nicht.
 
-Set a unique master passphrase of at least 15 characters. Choose optional
-two-step verification before entering the password or enable it later. Scan
-the locally generated QR code in a TOTP app, keep the separate one-use
-recovery code offline and verify the current code. Do not share screenshots.
-Using the recovery code with the password disables TOTP. Enroll again after
-recovery. There is no master password reset. Back up the vault while closed.
-Older copies remain accessible with the password they used at the time.
+## Von GNOME Keyring umsteigen
 
-## Storage and limits
+1. **Übernahme** öffnen und **Alle Schlüssel übernehmen** wählen. Gesperrte
+   Schlüsselbunde vorher dort entsperren. Kryorbit sichert zuerst die Dateien von
+   GNOME Keyring, kopiert dann jeden Schlüssel mit Namen, Attributen, Dateityp und
+   Zeitangaben und vergleicht das Ergebnis mit dem, was auf der Festplatte steht.
+2. Der **Bericht** nennt gefundene, übernommene, übersprungene und fehlgeschlagene
+   Schlüssel. Übersprungen wird, was schon vorhanden oder nur für die Sitzung
+   gedacht ist. Jeder Fehler steht mit seinem Grund in einer eigenen Zeile.
+3. Mit **Bekannte Programme freigeben …** Chrome, Chromium, ChatGPT und Claude
+   ihre bisherigen Schlüssel zuordnen. Alle anderen Programme fragen selbst.
+4. **Kryorbit jetzt verwenden** stellt die Sitzung um. Geöffnete Programme danach
+   neu starten.
 
-The private file is `$XDG_DATA_HOME/kryorbit/vault` (default
-`~/.local/share/kryorbit/vault`). Version KRYORB01 uses libsodium Argon2id
-(3 passes, 128 MiB) and XChaCha20-Poly1305. Each save generates a new 16-byte
-salt and 24-byte nonce. The header is authenticated. Labels and bindings
-are encrypted too. A private directory, advisory lock and atomic replacement
-protect normal operations. The app asks again for the master password for
-changes, disclosure, system keyring operations and key delivery.
+Die Originale bleiben unverändert. **Zurück zu GNOME Keyring** kopiert neue und
+geänderte Schlüssel dorthin, auch die von Programmen ohne Freigabe, und stellt den
+Dienst zurück. Dort wird nichts ersetzt.
 
-TOTP is a local check at unlock and for protected actions. Its seed and replay counter are inside the
-vault. Anyone with a copy and the master password can decrypt the file
-offline. Local TOTP cannot stop file rollback, a compromised account,
-screen capture, or a malicious recipient. Use disk encryption and a trusted
-session. No integration with a remote authentication server is implied.
+Solange GNOME Keyring installiert ist, eigene Schlüssel hat und nichts gewählt
+wurde, bleibt es der Dienst der Sitzung. Kryorbit weist einmal darauf hin. Ohne
+GNOME Keyring übernimmt Kryorbit bei der Anmeldung von selbst.
 
-## Programs
+### GNOME Keyring entfernen
 
-Add a key with a name, secret and optional canonical absolute path to a
-trusted, system-owned ELF program. Choose Launch in Kryorbit and explicitly
-select whether to share. For a shared launch, the child receives
-`KRYORBIT_FD` containing a decimal socket descriptor. Read the raw bytes
-until EOF (maximum 1024), close immediately and wipe the buffer after use.
-Mark the descriptor close-on-exec before starting other processes. Never log
-the key. The value is absent from arguments and environment. Without an automatic grant, ordinary
-launches receive nothing from Kryorbit. Re-check the executable after an
-update before saving a new binding. Unlinking or deleting cannot recall
-previously delivered data. Rotate the key at its source if necessary.
+Erst entfernen, wenn der Bericht keinen Fehler nennt und alle Programme nach einer
+Neuanmeldung ihre Anmeldungen behalten haben:
 
-## Start ohne Abfrage
+```sh
+sudo apt remove gnome-keyring libpam-gnome-keyring gnome-keyring-pkcs11
+```
 
-1. Chrome vollständig beenden. Unter „Schlüsselbunde der Sitzung“ den passenden
-   Eintrag suchen. Der bisherige Dienst kann eine Entsperrung verlangen.
-   Die App-Zuordnung stammt aus den Metadaten und kann fehlen.
-2. „Kopieren …“ und „Google Chrome auswählen“ anklicken. Die Kopie mit dem
-   Master-Passwort und gegebenenfalls einem aktuellen Einmalcode bestätigen.
-   Das Original bleibt erhalten. Änderungen werden nicht synchronisiert.
-3. Unter „Meine Schlüssel“ die Kopie öffnen und „Ohne Abfrage starten …“
-   bestätigen. Nach einem Programmupdate die Bindung erneut prüfen.
-4. Über das Orbit-Menü oder den zusätzlichen Kryorbit-Eintrag starten.
-   Links, Desktop-Aktionen und laufende Browser umgehen diesen Startweg.
-   Zum Widerrufen die App schließen und die Freigabe in Kryorbit entfernen.
-   Bereits übermittelte Daten bleiben bei der App.
+`remove` lässt `~/.local/share/keyrings` stehen. Mit
+`sudo apt install gnome-keyring libpam-gnome-keyring` und **Zurück zu GNOME
+Keyring** ist der alte Zustand wieder da. Eine zweite Kopie liegt in
+`~/.local/share/kryorbit/backup/`. Beide sind mit dem Passwort des alten
+Schlüsselbunds verschlüsselt, meist dem Anmeldepasswort.
 
-Für einen kopierten Schlüssel startet Kryorbit einen eigenen, nur lesbaren
-Secret Service auf einem privaten D-Bus. Nur der gestartete Prozess erhält
-den Wert. Der normale Sitzungsdienst bleibt für andere Programme aktiv.
-Pro Programm ist eine automatische Zuordnung möglich. Chrome und Chromium
-benötigen den passenden Eintrag mit dem Schema chrome_libsecret_os_crypt_password_v2.
-Programme mit mehreren Schlüsseln, Schreibzugriff, Hilfsprozessen oder
-Desktop-Portalen können auf diesem Startweg eingeschränkt sein.
+## Freigaben
 
-Die automatische Freigabe speichert eine separate, mit systemd-creds --user
-verschlüsselte Kopie. Sie funktioniert bei geschlossenem Tresor ohne TOTP.
-Prozesse mit denselben Benutzerrechten können diese Kopie entschlüsseln.
-Nur auf einem vertrauenswürdigen Konto aktivieren. Programmname und Pfad
-sind in den Startdateien sichtbar. Die Freigabe schützt weder vor einem
-kompromittierten Konto noch vor Zugriff über den ursprünglichen Dienst.
+| Art | Verhalten |
+| --- | --- |
+| Master-Passwort | Eine Abfrage pro Sitzung und Programm. Endet mit der Bildschirmsperre. |
+| Master-Passwort und 2FA | Wie oben, zusätzlich mit aktuellem Code. |
+| Dauerhaft ohne Abfrage | Das Programm liest und speichert seine Schlüssel ohne Frage, auch nach einem Neustart. |
 
-## Umstieg auf Kryorbit
+Ohne Abfrage gibt es nur für Programme, die dem System gehören, und für
+Flatpaks. Shells, Python und andere Programme, die fremden Code ausführen, sind
+ausgenommen. Chrome kann so ohne Passwort starten, während alles andere fragt.
 
-Ab Orbit 1.1.7 kann Kryorbit für freigegebene Anwendungen den D-Bus-Namen
-`org.freedesktop.secrets` übernehmen, sobald er frei ist. Ein laufender
-Dienst wird weder beendet noch verdrängt. Ein Update migriert keine Daten
-automatisch. Diese Version hat kein unabhängiges Sicherheitsaudit.
+Ein Programm ist an seiner ausführbaren Datei erkennbar, eine Sandbox-App an der
+ID ihrer Sandbox. Namen, die ein Programm nur mitteilt, zählen nicht. Fragt ein
+Programm nach einem übernommenen Schlüssel, der ihm nicht gehört, bietet der
+Dialog eine Kopie an. Nach **Abbrechen** ruhen Nachfragen dieses Programms für
+30 Sekunden.
 
-1. Vor dem Umstieg die bisherigen Schlüsselbunde und den geschlossenen
-   Kryorbit-Tresor sichern. Anwendungen beenden.
-2. Unter **Systemschlüsselbunde** den gewünschten Schlüsselbund entsperren,
-   **Schlüsselbund übernehmen** wählen und mit Master-Passwort und ggf.
-   aktuellem 2FA-Code bestätigen. Jeden dauerhaften Schlüsselbund einzeln
-   überprüfen. Flüchtige Sitzungsschlüssel nur bei Bedarf kopieren.
-3. Unter **Meine Schlüssel** die Kopien überprüfen und über **Bearbeiten**
-   die zugehörigen Programme mit ihrem direkten ausführbaren Pfad zuordnen.
-   Die Kopien erben keine Rechte. Vor dem Start mit einem vorhandenen
-   Browserprofil dessen bisherigen Schlüssel zuordnen. Eine Anwendung kann
-   sonst einen neuen Schlüssel erzeugen und alte Daten nicht mehr lesen.
-4. Zum Test eine Sitzung ohne den bisherigen Schlüsseldienst verwenden.
-   Unter **Schreibzugriff für Apps** die absoluten Programmpfade durch
-   Doppelpunkte getrennt eingeben und die Freigabe bestätigen.
-   Erst jetzt die Apps starten. Nach dem Test sperren und erneut entsperren,
-   um die gespeicherten Werte zu prüfen. Originale für die Rückkehr aufbewahren.
-   Änderungen in beiden Diensten werden nicht synchronisiert.
+Liegt ein Programm nach einer Aktualisierung an einem anderen Ort, fragt der
+Dialog, ob es die Schlüssel der alten Version übernehmen darf, und nennt diese. Eine
+dauerhafte Freigabe endet dabei. Solange die alte Version noch da ist, gelten
+beide als verschiedene Programme.
 
-Der Import prüft den Stand der Einträge erneut. Gleiche Einträge werden
-übersprungen, Namenskonflikte mit einer Nummer aufgelöst. Bei gesperrten,
-geänderten oder zu großen Einträgen bricht die Übernahme ab. In diesem Fall
-passende Einträge einzeln kopieren. Der Tresor fasst 128 Einträge mit je
-1 bis 1024 Bytes. Die alte Sammlung, ihr Passwort und ihre Zugriffsregeln
-werden nicht in die neue gemeinsame Sammlung übernommen.
+Bei dauerhafter Freigabe wird der Schlüssel des Programms mit `systemd-creds
+--user` an Rechner und Konto gebunden. Auf Nachfrage erhält ihn kein anderes
+Programm. Schadcode im selben Konto kann ihn trotzdem öffnen oder sich als ein
+erlaubtes Programm ausgeben, etwa mit einer nachgebauten Sandbox. Die Freigaben
+trennen Programme voneinander, sie ersetzen keine Sandbox.
 
-### Schreibzugriff und Grenzen
+## Für Programme
 
-Die Freigabe gilt für bis zu 16 Programme und Portal-IDs zusammen.
-Alle Prozesse desselben zugelassenen Programms teilen sich den Zugriff
-auf seine zugeordneten Secret-Service-Einträge. Keine Shells, Interpreter
-oder gemeinsam genutzten Laufzeitprogramme freigeben. Änderungen am
-Programm erfordern eine erneute Zuordnung. Der Schutz setzt ein
-vertrauenswürdiges Benutzerkonto voraus.
+Unterstützt sind Suchen, Lesen, Anlegen, Ersetzen, Ändern und Löschen, auch mit
+Binärwerten, Sperren und Entsperren mit Dialog, die Sammlungen `default` und
+`session` sowie die Verfahren `plain` und
+`dh-ietf1024-sha256-aes128-cbc-pkcs7`. libsecret, Chrome und Chromium arbeiten
+damit unverändert. Eigene Sammlungen werden angenommen und in der einen
+Sammlung des Programms geführt. Ein Wert darf 256 KiB groß sein.
 
-Der Dienst unterstützt die Standardsammlung, Suche, Anlegen, Ersetzen,
-Ändern von Wert, Bezeichnung und Attributen sowie Löschen. Unterstützt
-werden lokale D-Bus-Sitzungen mit dem Verfahren `plain`. Der Transport
-ist dabei nicht zusätzlich verschlüsselt. Speicherung erfolgt verschlüsselt
-im Tresor. Die Freigabe hält das Master-Passwort im Speicher und endet
-beim Sperren von Kryorbit, beim Beenden oder nach zwei Minuten. Sie lässt
-sich im Fenster verlängern. Bei aktiver Verbindung zum Orbit-Compositor
-kann die Freigabe alternativ bis zur Bildschirmsperre gelten. Beim Verlust
-der Verbindung verfällt sie. Kein automatischer Start bei der Anmeldung.
-Anwendungen mit eigenen Sammlungen oder zwingend verschlüsselten
-D-Bus-Sitzungen sind nicht abgedeckt. Die automatische Freigabe aus 1.1.6
-bleibt ein separater Lesezugriff. Vor dem Schreibzugriff für dieselbe
-Anwendung muss sie widerrufen werden.
+Ersetzte und gelöschte Werte bleiben im Tresor erhalten und lassen sich in der
+Ansicht des Programms wiederherstellen, bis zu 5 je Schlüssel und 64 je Programm.
 
-### Sandbox-Apps
+## Master-Passwort und 2FA
 
-Das Secret-Portal von Orbit verwendet Kryorbit, wenn das bisherige
-GNOME-Portal nicht installiert ist. Für einen Test mit beiden installierten
-Backends kann in der persönlichen Portal-Konfiguration unter
-`[preferred]` der Eintrag `org.freedesktop.impl.portal.Secret=pinkstaros;`
-gewählt werden. Bestehende Konfiguration vorher sichern.
+Das Master-Passwort hat mindestens 12 Zeichen. Es lässt sich nicht
+zurücksetzen. Unter **Sicherheit** kommt auf Wunsch ein zeitbasierter Code
+dazu. Den Wiederherstellungscode getrennt aufbewahren. Er gilt einmal und
+schaltet 2FA ab.
 
-Im kopierten Portalschlüssel unter **Bearbeiten** anstelle des Programmpfads
-z. B. `portal=org.example.App` eintragen. Dieselbe Angabe beim Start des
-Schreibdienstes freigeben. Fehlt die Zuordnung, erzeugt Kryorbit beim
-ersten Abruf einen neuen Schlüssel für diese App. Das Portal liefert den
-app-spezifischen Schlüssel über einen Dateideskriptor. Innerhalb der
-Sandbox gespeicherte einzelne Passwörter werden nicht importiert.
+Der zweite Faktor schützt die Bedienung. Wer Tresordatei und Master-Passwort hat,
+kann sie ohne Code entschlüsseln. Eine Festplattenverschlüsselung bleibt sinnvoll.
+
+## Dateien
+
+Alles liegt in `~/.local/share/kryorbit` (`$XDG_DATA_HOME/kryorbit`).
+
+| Datei | Inhalt |
+| --- | --- |
+| `vault` | Übernommene Schlüssel, 2FA und ein Zufallsschlüssel je Programm. Argon2id (3 Durchläufe, 128 MiB) und XChaCha20-Poly1305. |
+| `apps/` | Die Schlüssel je Programm, mit dessen Zufallsschlüssel verschlüsselt. |
+| `index` | Welchem Programm welche Einträge gehören. Programmnamen sind lesbar, Attribute nur als gesalzene Prüfsummen. |
+| `service` | `kryorbit` oder `gnome`. |
+| `backup/` | Sicherungen von GNOME Keyring und dem Tresor von Orbit 1.1.5 bis 1.1.7. |
+
+Der Tresor älterer Versionen wird beim ersten Entsperren übernommen. Für eine
+eigene Sicherung den ganzen Ordner kopieren. Dauerhafte Freigaben gelten auf
+einem anderen Rechner nicht und werden dort neu erteilt.
+
+`kryorbit --status` zeigt Dienst, Tresor und Freigaben ohne Schlüsselnamen und
+Werte. Meldungen des Dienstes: `journalctl --user -u kryorbit`.
+
+## Aufbau
+
+`orbit-session` startet `kryorbit.service` vor allen Programmen. Den Tresor
+öffnet nur das Fenster oder der Dialog, beide sind eigene Prozesse. Der Dienst
+erhält ausschließlich den Schlüssel des Programms, das gerade erlaubt wurde, und
+kennt das Master-Passwort nie.
+
+## Prüfen
+
+Beide Skripte arbeiten mit eigenem Bus und Wegwerfdaten unter `/tmp`:
+
+```sh
+cargo test -p kryorbit
+dev/kryorbit/isolated.sh <Testprogramm> --ignored --exact migrate::tests::from_gnome_keyring
+dev/kryorbit/session.sh target/debug/kryorbit target/debug/orbit-session <Befehl>
+```
+
+`isolated.sh` stellt einen Bus und GNOME Keyring bereit, `session.sh` eine ganze
+Sitzung mit systemd, D-Bus-Aktivierung und Compositor ohne Bildschirm.

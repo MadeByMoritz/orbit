@@ -1,0 +1,63 @@
+.\" SPDX-License-Identifier: LicenseRef-MOL-1.0
+.TH KRYORBIT 1 2026-12-21 "PinkStarOS" "PinkStarOS desktop"
+.SH NAME
+kryorbit \- keyring of the Orbit desktop
+.SH SYNOPSIS
+.B kryorbit
+.br
+.B kryorbit \-\-service
+.br
+.B kryorbit \-\-status
+.SH DESCRIPTION
+.B kryorbit
+keeps the keys and passwords of programs in an encrypted vault. Programs
+reach it through the Secret Service
+.RI ( org.freedesktop.secrets ),
+for example with libsecret, and sandboxed programs through the Secret portal.
+.PP
+Every program is allowed on its own. It either asks for the master password
+once per session, optionally with a time-based code, or it may always read
+its own keys without a question. Allowing one program never allows another.
+.PP
+Without an option the window opens. There, keys of GNOME Keyring are copied,
+programs are allowed and the service of the session is chosen.
+.SH OPTIONS
+.TP
+.B \-\-service
+Run the service of the session. Started by
+.BR orbit-session (1)
+as the user unit
+.IR kryorbit.service .
+While GNOME Keyring holds keys and the user has not switched, it leaves the
+name to GNOME Keyring.
+.TP
+.B \-\-status
+Show which service is chosen and which one answers, the state of the vault
+and the allowed programs. No key, password or label is printed.
+.SH FILES
+.TP
+.I $XDG_DATA_HOME/kryorbit/vault
+The vault. Default for the directory:
+.IR ~/.local/share/kryorbit .
+.TP
+.I $XDG_DATA_HOME/kryorbit/apps/
+One encrypted file for each allowed program.
+.TP
+.I $XDG_DATA_HOME/kryorbit/index
+Which program may have which key, without readable names of the keys.
+.TP
+.I $XDG_DATA_HOME/kryorbit/service
+The chosen service,
+.B kryorbit
+or
+.BR gnome .
+.TP
+.I $XDG_DATA_HOME/kryorbit/backup/
+Copies of the GNOME Keyring files, made before every import. They are
+encrypted with the password of that keyring.
+.SH EXIT STATUS
+0 on success, 1 on an error or a wrong option.
+.SH SEE ALSO
+.BR orbit-session (1),
+.BR secret-tool (1),
+.BR systemd-creds (1)

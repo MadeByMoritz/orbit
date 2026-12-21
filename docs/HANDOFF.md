@@ -1,5 +1,7 @@
 # Stand und Weiterarbeit
 
+[Kryorbit 1.1.7 · Offene Schlüsselübernahme und Testanleitung](HANDOFF-KRYORBIT.md)
+
 [Drittprogramme mit Orbit Kit und Zenit anbinden](THIRD-PARTY.md)
 
 Stand 17.12.2026, abends. Sagt, was da ist, was ungeprüft ist und was als

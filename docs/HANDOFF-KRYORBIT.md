@@ -58,6 +58,11 @@ Mit echten Programmen in einer eigenen systemd-Sitzung
 - 600 gleichzeitige Anfragen über eine Verbindung, alle beantwortet.
 - Ein von Hand gestarteter Dialog (`--prompt`) wird abgewiesen.
 
+Der letzte Durchlauf lief mit dem Programm aus dem fertigen Paket: Übernahme,
+Umschalten, Absturz, Abmelden, Anmelden, Rückweg ohne doppelte Schlüssel. Die 25
+Pakete sind auf Prüfsummen, Bibliotheken, Rechte und ein simuliertes Update von
+1.1.7 geprüft, nicht in einer frischen Debian-Installation.
+
 Einzeltests: `cargo test -p kryorbit`, die mit `#[ignore]` über
 [isolated.sh](../dev/kryorbit/isolated.sh).
 

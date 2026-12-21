@@ -1,6 +1,6 @@
 # Stand und Weiterarbeit
 
-[Kryorbit 1.1.7 · Offene Schlüsselübernahme und Testanleitung](HANDOFF-KRYORBIT.md)
+[Kryorbit · Schlüsselbund, Übernahme und Prüfstand mit 1.1.8](HANDOFF-KRYORBIT.md)
 
 [Drittprogramme mit Orbit Kit und Zenit anbinden](THIRD-PARTY.md)
 

@@ -29,7 +29,9 @@ in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES).
 | [unicode-width](https://github.com/unicode-rs/unicode-width), [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) | MIT OR Apache-2.0 | Zeichenbreiten und Graphem-Cluster im Terminal |
 | [zeroize](https://github.com/RustCrypto/utils) | Apache-2.0 OR MIT | Passwörter im Speicher löschen |
 | [jpeg-decoder](https://github.com/image-rs/jpeg-decoder), [image-tiff](https://github.com/image-rs/image-tiff) | MIT OR Apache-2.0, MIT | Bildbetrachter: verkleinertes JPEG-Dekodieren, TIFF |
-| [num-bigint](https://github.com/rust-num/num-bigint), [num-integer](https://github.com/rust-num/num-integer), [num-traits](https://github.com/rust-num/num-traits) | MIT OR Apache-2.0 | Große Ganzzahlen für die exakte Arithmetik des Rechners |
+| [num-bigint](https://github.com/rust-num/num-bigint), [num-integer](https://github.com/rust-num/num-integer), [num-traits](https://github.com/rust-num/num-traits) | MIT OR Apache-2.0 | Große Ganzzahlen für die exakte Arithmetik des Rechners und den Schlüsselaustausch in Kryorbit |
+| [libsodium](https://github.com/jedisct1/libsodium) | ISC | Verschlüsselung in Kryorbit (Systembibliothek) |
+| [aes](https://github.com/RustCrypto/block-ciphers) | MIT OR Apache-2.0 | Transport des Secret Service in Kryorbit |
 
 Die Städte und ihre Zeitzonen in `crates/orbit-timezone/data/towns.bin` stammen
 aus [GeoNames](https://www.geonames.org/) (CC BY 4.0), gekürzt auf Ort und Zone.

@@ -132,6 +132,7 @@ check "Cursor-Thema PinkStarOS geladen" 'grep -q "cursor theme" /tmp/comp.log &&
 check "IPC: orbitctl state gegen laufenden Compositor" 'runuser -u tester -- sh -c "export XDG_RUNTIME_DIR=/run/user/tester; orbit-comp --headless --software >/tmp/comp2.log 2>&1 & p=\$!; for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; orbitctl state >/tmp/state.txt 2>&1 && break; done; orbitctl quit; wait \$p; grep -q HEADLESS-1 /tmp/state.txt"'
 
 say "== Themen und Schriften"
+check "Verzeichnis der Cursor-Alternative gehört zum Paket" 'dpkg-query -L orbit-theme-cursors | grep -qx /usr/share/icons/default'
 check "x-cursor-theme zeigt auf PinkStarOS (Standard aus orbit-defaults)" 'update-alternatives --query x-cursor-theme | grep -q "^Value: /usr/share/pinkstaros/defaults/cursor.theme" && grep -q "^Inherits=PinkStarOS" /usr/share/icons/default/index.theme && test -f /usr/share/icons/PinkStarOS/cursors/left_ptr'
 check "Icon-Thema mit Cache und index.theme" 'test -f /usr/share/icons/PinkStarOS/index.theme && test -f /usr/share/icons/PinkStarOS/icon-theme.cache && test -f /usr/share/icons/PinkStarOS/48x48/places/folder.png'
 check "GSettings-Standard gtk-theme/icon-theme/cursor-theme" 'command -v gsettings >/dev/null || apt-get install -y -qq libglib2.0-bin >/dev/null; for k in gtk-theme icon-theme cursor-theme; do test "$(runuser -u tester -- gsettings get org.gnome.desktop.interface $k)" = "'"'"'PinkStarOS'"'"'" || exit 1; done'

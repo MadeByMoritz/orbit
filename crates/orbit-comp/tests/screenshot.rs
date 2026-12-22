@@ -124,3 +124,22 @@ fn escape_cancels_the_area_selection() {
     let shots = comp.dir.join("Bilder/Bildschirmfotos");
     assert!(!shots.exists() || std::fs::read_dir(&shots).map(|d| d.count()).unwrap_or(0) == 0);
 }
+
+#[test]
+fn leaving_the_area_selection_is_reported() {
+    let comp = start("shot-leave");
+    let events = subscribe(&comp);
+    key(&comp, "Shift+Print");
+    pointer(&comp, 100.0, 100.0, Some("left-down"));
+    pointer(&comp, 300.0, 250.0, None);
+    key(&comp, "Escape");
+    expect_event(&events, "cancelled", |e| {
+        matches!(e, Event::ScreenshotCancelled)
+    });
+    // The right button leaves it as well.
+    key(&comp, "Shift+Print");
+    pointer(&comp, 100.0, 100.0, Some("right"));
+    expect_event(&events, "cancelled again", |e| {
+        matches!(e, Event::ScreenshotCancelled)
+    });
+}

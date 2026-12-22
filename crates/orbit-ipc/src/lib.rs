@@ -208,6 +208,9 @@ pub enum Event {
     ScreenshotSaved {
         path: String,
     },
+    /// A screenshot that was asked for did not come about: choosing the
+    /// area was left, or the picture could not be taken or saved.
+    ScreenshotCancelled,
     /// Screens went off (idle or `screen-off`) or came back on.
     ScreenPower {
         on: bool,

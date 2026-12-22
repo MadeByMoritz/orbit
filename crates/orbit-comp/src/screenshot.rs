@@ -255,7 +255,10 @@ impl Comp {
                 );
                 self.ipc_broadcast(Event::ScreenshotSaved { path });
             }
-            Err(e) => warn!("screenshot not saved: {e}"),
+            Err(e) => {
+                warn!("screenshot not saved: {e}");
+                self.ipc_broadcast(Event::ScreenshotCancelled);
+            }
         }
     }
 
@@ -302,12 +305,21 @@ impl Comp {
 
     /// Leave the area selection without a picture.
     pub fn cancel_selection(&mut self) {
-        if let Some(sel) = self.screenshots.selection.take() {
-            self.set_cursor_icon(None);
-            if let Some(o) = self.output_by_name(&sel.output) {
-                crate::backend::queue_redraw(self, &o);
-            }
+        if self.end_selection() {
+            self.ipc_broadcast(Event::ScreenshotCancelled);
         }
+    }
+
+    /// Takes the overlay of the area selection away; whether there was one.
+    fn end_selection(&mut self) -> bool {
+        let Some(sel) = self.screenshots.selection.take() else {
+            return false;
+        };
+        self.set_cursor_icon(None);
+        if let Some(o) = self.output_by_name(&sel.output) {
+            crate::backend::queue_redraw(self, &o);
+        }
+        true
     }
 
     /// The pointer moved during a selection; it stays on its output.
@@ -337,9 +349,10 @@ impl Comp {
         let Some(rect) = sel.rect() else {
             return;
         };
-        self.cancel_selection();
+        self.end_selection();
         if let Err(e) = self.capture_area(&sel.output, rect) {
             warn!("screenshot failed: {e}");
+            self.ipc_broadcast(Event::ScreenshotCancelled);
         }
     }
 

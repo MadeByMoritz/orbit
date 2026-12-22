@@ -81,6 +81,9 @@ gemeinsamen Konto lässt sich das nicht vollständig verhindern.
 ## Offen
 
 - Kein Durchlauf mit einem echten Flatpak. Die Erkennung ist nur mit Tests belegt.
+- Auf einem echten System sind Übernahme und Umstellung gelungen. Neuanmeldung und
+  Programmstarts mit eigenem Profil stehen dort noch aus. Bis dahin bleibt GNOME
+  Keyring installiert.
 - Claude und ChatGPT wurden nicht mit eigenem Profil gestartet. Ihre Zuordnung
   folgt den Attributen, die sie in GNOME Keyring hinterlassen.
 - Kein unabhängiges Sicherheitsaudit.

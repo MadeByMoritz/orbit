@@ -220,6 +220,43 @@ Für die Ansicht in Fenstergröße lohnt das volle Dekodieren mit
 anschließendem Halbieren; die DCT-Skalierung von `jpeg-decoder` lohnt erst
 ab einem Viertel (Vorschaubilder, Filmstreifen).
 
+## Starsnip (`starsnip`)
+
+Zweck: Bildschirmfotos mit Fenster statt nur mit Tasten. Die Aufnahme selbst
+macht weiter der Compositor (`screenshot`, `screenshot-window`,
+`screenshot-area`); Starsnip stößt sie über dessen IPC an und zeigt, was
+dabei herauskam. Datei, Ordner und Zwischenablage sind deshalb dieselben wie
+bei der Druck-Taste.
+
+Ablauf:
+
+- Das Startfenster bietet Bereich, Fenster und Bildschirm an, dazu eine
+  Verzögerung (sofort, 3, 5 oder 10 Sekunden).
+- Vor der Aufnahme schließt Starsnip sein Fenster und wartet 350 ms, damit
+  es nie selbst im Bild ist. Bei „Fenster“ zählt dadurch das zuletzt aktive
+  Fenster.
+- Auf `ScreenshotSaved` öffnet sich das Ergebnisfenster mit dem Bild und
+  den Befehlen Neu, Kopieren (Datei als Pfad und `text/uri-list`),
+  Speichern unter (Kopie in einen gewählten Ordner, nie überschreibend),
+  Öffnen und Ordner zeigen (Standardprogramme für `image/png` und
+  `inode/directory`) und Löschen (Papierkorb).
+- Auf `ScreenshotCancelled` (Auswahl mit Esc oder rechter Maustaste
+  verlassen, Bild nicht gespeichert) kommt das Startfenster mit einem
+  Hinweis zurück.
+- Ein Bildschirmfoto mit der Druck-Taste, während Starsnip offen ist,
+  landet ebenfalls im Ergebnisfenster.
+
+Aufruf: `starsnip [--area | --window | --screen] [--delay <s>]`. Mit einem
+der drei Schalter beginnt die Aufnahme ohne Startfenster; die Desktop-Datei
+bietet sie als Aktionen an. `--delay` nimmt 0 bis 60 Sekunden.
+
+Der Ton „Auslöser“ kommt nicht von Starsnip, sondern von `orbit-notifyd`
+bei jedem gespeicherten Bildschirmfoto (Einstellungen › Ton › Systemtöne).
+
+Tests: Argumente, Aktionsnamen gegen `orbit-ipc`, PNG lesen, Kopien ohne
+Überschreiben, Tastenkürzel, vollständiger englischer Katalog; die beiden
+IPC-Ereignisse prüft `crates/orbit-comp/tests/screenshot.rs`.
+
 ## Portal-Backend (`orbit-portal`)
 
 Zweck: `org.freedesktop.impl.portal.desktop.pinkstaros` für

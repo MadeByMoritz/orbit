@@ -341,6 +341,7 @@ das Widget-Kit. Einzelheiten, Schnittstellen und Messwerte in
 |---|---|
 | `crates/orbit-sysmon` | Taskmanager: Prozesse, CPU, Speicher, Datenträger, Netz, Sensoren aus `/proc` und `/sys`, Abtastung auf Abruf; Dienste über systemd |
 | `crates/orbit-calc` | Rechner: exakte Brüche, wissenschaftliche Funktionen, Programmierer-Modus, Tastenautomat |
+| `crates/starsnip` | Starsnip, das Bildschirmfoto-Programm: Bereich, Fenster oder Bildschirm mit Verzögerung, danach Ansicht des Ergebnisses |
 | `crates/orbit-imageview` | Bildbetrachter: Dekodieren mit Speichergrenze, EXIF, verlustfreies Drehen, Ordner, Vorausladen, Zoom-Mathematik |
 | `crates/orbit-portal` | xdg-desktop-portal-Backend (`orbit-portal`), Dialoge über das Trait `DialogFrontend` |
 | `crates/orbit-screencast` | Bildschirme und Fenster als PipeWire-Strom |

@@ -9,18 +9,18 @@
 
 Orbit ist die Desktopumgebung von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Vom Anmeldebildschirm über den Wayland-Compositor bis zur Leiste und den Systemprogrammen sind die Komponenten in Rust geschrieben. Orbit Kit liefert die gemeinsamen Bedienelemente für den Desktop und weitere Anwendungen.
 
-[Version 1.1.5 herunterladen](https://github.com/MadeByMoritz/orbit/releases/tag/v1.1.5) · [Installation und Paketbau](docs/PACKAGING.md) · [Orbit Kit für eigene Programme](docs/THIRD-PARTY.md)
+[Version 1.2.0 herunterladen](https://github.com/MadeByMoritz/orbit/releases/tag/v1.2.0) · [Installation und Paketbau](docs/PACKAGING.md) · [Orbit Kit für eigene Programme](docs/THIRD-PARTY.md)
 
 ## Den Desktop einrichten
 
 - **Bildschirme und Leiste.** Wähle die Skalierung der Programme und die Größe der Leiste getrennt. Ordne mehrere Bildschirme an und teste eine neue Anzeigeeinstellung mit Rücksetzfrist.
 - **Tastatur und Touchpad.** Übernimm die Tastaturbelegung der Installation, weise einzelnen Tasten neue Funktionen zu oder deaktiviere sie. Für runde Touchpads lässt sich das Kreis-Scrolling anpassen.
-- **Ton und Geräte.** Wähle Rückmeldungen für Lautstärke und Geräteereignisse. [Zenit](https://github.com/MadeByMoritz/Zenit) ergänzt die Einstellungen um Hardwareprofile, eine Paketvorschau und den Verlauf automatischer Treiberprüfungen.
-- **Programme.** Orbit bringt unter anderem das Terminal Komet, Dateimanager, Systemmonitor, Rechner und Bildbetrachter mit. [DayBreak](https://github.com/MadeByMoritz/Daybreak) führt bei der ersten Anmeldung durch die Einrichtung.
+- **Ton und Geräte.** Wähle Rückmeldungen für Lautstärke, Geräteereignisse, Bildschirmfotos und die Anmeldung. Alle Töne stehen in einer Tonart. [Zenit](https://github.com/MadeByMoritz/Zenit) ergänzt die Einstellungen um Hardwareprofile, eine Paketvorschau und den Verlauf automatischer Treiberprüfungen.
+- **Programme.** Orbit bringt unter anderem das Terminal Komet, Dateimanager, Systemmonitor, Rechner, Bildbetrachter und Starsnip für Bildschirmfotos mit. [DayBreak](https://github.com/MadeByMoritz/Daybreak) führt bei der ersten Anmeldung durch die Einrichtung.
 
 ## Debian 13 für amd64
 
-Das [Release](https://github.com/MadeByMoritz/orbit/releases/tag/v1.1.5) enthält die einzelnen Debian-Pakete, das Gesamtarchiv und SHA256SUMS. Das Metapaket `orbit-desktop` verbindet die Komponenten. Für ein Upgrade die Pakete desselben Releases verwenden und vor der Installation die geplanten Änderungen an Desktop und Anmeldung prüfen.
+Das [Release](https://github.com/MadeByMoritz/orbit/releases/tag/v1.2.0) enthält die einzelnen Debian-Pakete, das Gesamtarchiv und SHA256SUMS. Das Metapaket `orbit-desktop` verbindet die Komponenten. Für ein Upgrade die Pakete desselben Releases verwenden und vor der Installation die geplanten Änderungen an Desktop und Anmeldung prüfen.
 
 Die persönlichen Einstellungen liegen standardmäßig in `~/.config/pinkstaros`. Eine Sicherung dieses Verzeichnisses vor einem Distributionswechsel erleichtert die Wiederherstellung.
 

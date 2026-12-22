@@ -83,7 +83,7 @@ sobald es sie gibt, etwa `packaging/<app>/pinkstaros-*.desktop` nach
 | `orbit-compositor` | `orbit-comp`, `orbitctl`, Manpages | `bin:orbit-comp bin:orbitctl` |
 | `orbit-login` | `/usr/sbin/orbit-greeterd`, `orbit-greeter-cli`, `orbit-auth`, PAM, Unit, sysusers, tmpfiles, `/etc/pinkstaros/greeter.toml` | `bin:orbit-greeterd bin:orbit-greeter-cli bin:orbit-auth path:packaging/login` |
 | `orbit-theme-icons` | `/usr/share/icons/PinkStarOS` (aus `xtask-assets icons`), Avatare in `/usr/share/pinkstaros/avatars` | `bin:xtask-assets path:assets/icons` |
-| `orbit-theme-cursors` | `/usr/share/icons/PinkStarOS/cursors`, `cursor.theme`, Alternative `x-cursor-theme` (Priorität 30) | `bin:xtask-assets path:assets/cursors` |
+| `orbit-theme-cursors` | `/usr/share/icons/PinkStarOS/cursors`, `cursor.theme`, Alternative `x-cursor-theme` (Priorität 30) samt Verzeichnis `/usr/share/icons/default` für deren Link | `bin:xtask-assets path:assets/cursors` |
 | `orbit-backgrounds` | `/usr/share/backgrounds/pinkstaros/*.jpg` | `path:assets/backgrounds` |
 | `orbit-fonts` | `/usr/share/fonts/truetype/pinkstaros/*.ttf`, fontconfig-Regel | `path:assets/fonts` |
 | `orbit-portal` | `/usr/libexec/orbit-portal`, `.portal`, `pinkstaros-portals.conf`, D-Bus-Aktivierung, systemd-User-Unit (aus `packaging/portal`) | `bin:orbit-portal path:packaging/portal` |
@@ -209,7 +209,7 @@ cargo-deny/cargo-about müssen vorab im Image liegen.
 ## lintian
 
 `lintian --pedantic --info` über alle Pakete: keine Fehler, Warnungen,
-Infos oder pedantischen Befunde. Zwei Infos sind mit Begründung überschrieben
+Infos oder pedantischen Befunde. Drei Infos sind mit Begründung überschrieben
 (`debian/*.lintian-overrides`):
 
 - `hardening-no-fortify-functions` (Compositor, Login, Portal): Rust erzeugt keine
@@ -217,6 +217,9 @@ Infos oder pedantischen Befunde. Zwei Infos sind mit Begründung überschrieben
   (`RUSTFLAGS` aus `dpkg-buildflags`).
 - `font-in-non-font-package` (`orbit-fonts`): der Name folgt dem
   Schema `orbit-*` statt `fonts-*`; das Paket liegt in Section `fonts`.
+- `package-contains-empty-directory` (`orbit-theme-cursors`): `update-alternatives`
+  legt `/usr/share/icons/default` nicht selbst an. Ohne das Verzeichnis scheitert
+  die Installation auf einem System ohne `adwaita-icon-theme`.
 
 Kein `-dbgsym`: Das Release-Profil entfernt die Debug-Infos schon
 (`strip = "debuginfo"`).

@@ -1,0 +1,4 @@
+# update-alternatives puts its link into this directory but does not create
+# it. adwaita-icon-theme ships the same one; without it, or on a minimal
+# system, the postinst would fail.
+package-contains-empty-directory [usr/share/icons/default/]

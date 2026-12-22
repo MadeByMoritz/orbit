@@ -47,3 +47,8 @@ cargo deny check
 [Kryorbit](crates/kryorbit/README.md) ist der Schlüsselbund von Orbit. Er bewahrt Schlüssel und Passwörter verschlüsselt auf und gibt sie über den Secret Service und das Secret-Portal an Programme. Jedes Programm wird einzeln erlaubt: mit dem Master-Passwort, zusätzlich mit 2FA oder dauerhaft ohne Abfrage.
 
 Ab Orbit 1.1.8 kann Kryorbit GNOME Keyring vollständig ersetzen. Schlüssel werden mit einem Bericht übernommen, die Originale bleiben unverändert. [Umsteigen und zurück](crates/kryorbit/README.md#von-gnome-keyring-umsteigen)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".clanker/clanker-dark.svg">
+  <img alt="Clanker Index" src=".clanker/clanker-light.svg">
+</picture>

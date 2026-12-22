@@ -48,6 +48,8 @@ ohne Sie und ohne Du.
   Platzhalter, keine TODOs.
 - Code, Kommentare und Commits englisch, Dokumentation deutsch und knapp.
 - Pink ist nur Akzent; das Aussehen nicht nebenbei umbauen.
+- Das Badge „Clanker Index“ am Ende der `README.md` bleibt beim Umschreiben
+  stehen.
 - Vor jedem Push grün: `cargo fmt --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, `cargo deny check`.

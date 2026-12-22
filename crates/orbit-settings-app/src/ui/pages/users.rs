@@ -46,7 +46,19 @@ pub fn avatar_icon(name: &str) -> String {
 
 /// The bundled avatars as SVG, in the order of [`AVATARS`]. The icon theme
 /// does not carry them: the login screen reads them from its own folder.
-const AVATAR_ART: [&str; 8] = [
+const AVATAR_ART: [&str; 20] = [
+    include_str!("../../../../../assets/icons/avatars/astronaut.svg"),
+    include_str!("../../../../../assets/icons/avatars/bear.svg"),
+    include_str!("../../../../../assets/icons/avatars/dog.svg"),
+    include_str!("../../../../../assets/icons/avatars/fox.svg"),
+    include_str!("../../../../../assets/icons/avatars/frog.svg"),
+    include_str!("../../../../../assets/icons/avatars/koala.svg"),
+    include_str!("../../../../../assets/icons/avatars/lion.svg"),
+    include_str!("../../../../../assets/icons/avatars/owl.svg"),
+    include_str!("../../../../../assets/icons/avatars/panda.svg"),
+    include_str!("../../../../../assets/icons/avatars/penguin.svg"),
+    include_str!("../../../../../assets/icons/avatars/rabbit.svg"),
+    include_str!("../../../../../assets/icons/avatars/tiger.svg"),
     include_str!("../../../../../assets/icons/avatars/cat.svg"),
     include_str!("../../../../../assets/icons/avatars/flower.svg"),
     include_str!("../../../../../assets/icons/avatars/heart.svg"),

@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: LicenseRef-MOL-1.0 -->
+<!-- Avatar: an owl. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.35"/></filter><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="64" cy="44" r="96"><stop offset="0" stop-color="#6C63D9"/><stop offset="1" stop-color="#231C5E"/></radialGradient><linearGradient id="o1" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="116"><stop offset="0" stop-color="#9A6E48"/><stop offset="1" stop-color="#5E3F28"/></linearGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>
+<g filter="url(#sh)">
+<path d="M24,30 L46,44 L28,58 Z" fill="#6B4A32"/><path d="M104,30 L82,44 L100,58 Z" fill="#6B4A32"/>
+<path d="M64,122 C30,122 18,98 18,72 C18,48 38,34 64,34 C90,34 110,48 110,72 C110,98 98,122 64,122 Z" fill="url(#o1)"/>
+<path d="M64,122 C44,122 34,110 34,96 C44,104 54,106 64,106 C74,106 84,104 94,96 C94,110 84,122 64,122 Z" fill="#F3E3C4"/>
+<path d="M42,102 l4,5 l4,-5 M56,106 l4,5 l4,-5 M70,106 l4,5 l4,-5 M84,102 l-4,5 l-4,-5" stroke="#B98F5C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="44" cy="68" r="19" fill="#F7EBD3"/><circle cx="84" cy="68" r="19" fill="#F7EBD3"/>
+<circle cx="44" cy="68" r="12" fill="#FFB52E"/><circle cx="84" cy="68" r="12" fill="#FFB52E"/>
+<ellipse cx="44" cy="68" rx="7" ry="7.84" fill="#1B1416"/><circle cx="46.24" cy="65.34" r="2.38" fill="#FFFFFF"/><circle cx="41.90" cy="70.52" r="1.12" fill="#FFFFFF" fill-opacity="0.7"/><ellipse cx="84" cy="68" rx="7" ry="7.84" fill="#1B1416"/><circle cx="86.24" cy="65.34" r="2.38" fill="#FFFFFF"/><circle cx="81.90" cy="70.52" r="1.12" fill="#FFFFFF" fill-opacity="0.7"/>
+<path d="M58,78 L70,78 L64,92 Z" fill="#F08A1D"/><path d="M58,78 L70,78 L64,83 Z" fill="#FFC15A"/>
+<path d="M30,44 C42,38 54,42 64,52 C74,42 86,38 98,44" stroke="#4A3120" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M0,0 H128 V34 C88,46 40,46 0,34 Z" fill="#FFFFFF" fill-opacity="0.10"/>
+<rect x="1" y="1" width="126" height="126" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+</svg>

@@ -11,7 +11,46 @@ use orbit_kit::tiny_skia::{IntSize, Pixmap};
 
 /// The default avatars, embedded so the screens work before anything is
 /// installed. Names as in `orbit_auth::users::AVATARS`.
-const BUILTIN: [(&str, &str); 8] = [
+const BUILTIN: [(&str, &str); 20] = [
+    (
+        "astronaut",
+        include_str!("../../../assets/icons/avatars/astronaut.svg"),
+    ),
+    (
+        "bear",
+        include_str!("../../../assets/icons/avatars/bear.svg"),
+    ),
+    ("dog", include_str!("../../../assets/icons/avatars/dog.svg")),
+    ("fox", include_str!("../../../assets/icons/avatars/fox.svg")),
+    (
+        "frog",
+        include_str!("../../../assets/icons/avatars/frog.svg"),
+    ),
+    (
+        "koala",
+        include_str!("../../../assets/icons/avatars/koala.svg"),
+    ),
+    (
+        "lion",
+        include_str!("../../../assets/icons/avatars/lion.svg"),
+    ),
+    ("owl", include_str!("../../../assets/icons/avatars/owl.svg")),
+    (
+        "panda",
+        include_str!("../../../assets/icons/avatars/panda.svg"),
+    ),
+    (
+        "penguin",
+        include_str!("../../../assets/icons/avatars/penguin.svg"),
+    ),
+    (
+        "rabbit",
+        include_str!("../../../assets/icons/avatars/rabbit.svg"),
+    ),
+    (
+        "tiger",
+        include_str!("../../../assets/icons/avatars/tiger.svg"),
+    ),
     ("cat", include_str!("../../../assets/icons/avatars/cat.svg")),
     (
         "flower",

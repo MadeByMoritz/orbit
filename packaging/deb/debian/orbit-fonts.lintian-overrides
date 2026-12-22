@@ -2,3 +2,4 @@
 # fonts-*; it is in section fonts and only contains fonts and their
 # fontconfig rule.
 font-in-non-font-package [usr/share/fonts/truetype/pinkstaros/*]
+font-in-non-font-package [usr/share/fonts/opentype/pinkstaros/*]

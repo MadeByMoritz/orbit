@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use cosmic_text::{
-    fontdb, Attrs, Buffer, Ellipsize, EllipsizeHeightLimit, Family, FontSystem, Metrics, Shaping,
-    SwashCache, SwashContent, Weight, Wrap,
+    fontdb, Attrs, Buffer, Ellipsize, EllipsizeHeightLimit, Fallback, Family, FontSystem, Metrics,
+    PlatformFallback, Shaping, SwashCache, SwashContent, Weight, Wrap,
 };
 use tiny_skia::Pixmap;
 
@@ -31,6 +31,9 @@ pub const MONO_FAMILY: &str = "Moritz Code";
 pub const DISPLAY_FAMILY: &str = "Moritz Pulse";
 /// Serif family for reading text.
 pub const SERIF_FAMILY: &str = "Moritz Rhythm";
+/// The font behind the others: other scripts, mathematics and symbols. It
+/// is not compiled in but comes with the fonts of the system.
+pub const FALLBACK_FAMILY: &str = "Moritz Groove";
 const RHYTHM: [&[u8]; 4] = [
     include_bytes!("../../../assets/fonts/MoritzRhythm-Regular.ttf"),
     include_bytes!("../../../assets/fonts/MoritzRhythm-Italic.ttf"),
@@ -189,8 +192,44 @@ fn embedded_database() -> fontdb::Database {
 /// holds where the files are, not their contents.
 static SYSTEM_FONTS: OnceLock<fontdb::Database> = OnceLock::new();
 
+/// Which fonts step in for characters the chosen font lacks: Moritz Groove
+/// before everything else, then what the platform is known to have.
+pub struct GrooveFirst {
+    common: Vec<&'static str>,
+}
+
+impl GrooveFirst {
+    pub fn new() -> Self {
+        let mut common = vec![FALLBACK_FAMILY];
+        common.extend_from_slice(PlatformFallback.common_fallback());
+        Self { common }
+    }
+}
+
+impl Default for GrooveFirst {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Fallback for GrooveFirst {
+    fn common_fallback(&self) -> &[&'static str] {
+        &self.common
+    }
+
+    fn forbidden_fallback(&self) -> &[&'static str] {
+        PlatformFallback.forbidden_fallback()
+    }
+
+    /// Fonts made for one script only are still found afterwards, when
+    /// Moritz Groove does not have the script.
+    fn script_fallback(&self, _script: unicode_script::Script, _locale: &str) -> &[&'static str] {
+        &[FALLBACK_FAMILY]
+    }
+}
+
 fn font_system(db: fontdb::Database) -> FontSystem {
-    FontSystem::new_with_locale_and_db("de-DE".to_owned(), db)
+    FontSystem::new_with_locale_and_db_and_fallback("de-DE".to_owned(), db, GrooveFirst::new())
 }
 
 impl TextRenderer {
@@ -227,6 +266,10 @@ impl TextRenderer {
         let db = SYSTEM_FONTS.get_or_init(|| {
             let mut db = embedded_database();
             db.load_system_fonts();
+            // The tests see the fonts of this repository, installed or not.
+            if cfg!(test) {
+                db.load_fonts_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts"));
+            }
             db.set_serif_family(SERIF_FAMILY);
             db
         });
@@ -585,6 +628,78 @@ mod tests {
             .face(ids[0])
             .map(|f| f.families[0].0.clone());
         assert_eq!(family.as_deref(), Some(UI_FAMILY));
+    }
+
+    /// Family of the font each glyph of `sample` is drawn with.
+    fn families(text: &mut TextRenderer, sample: &str, font: FontSpec) -> Vec<String> {
+        let ids: Vec<_> = text
+            .line(sample, font, None, 1.0)
+            .buffer
+            .layout_runs()
+            .flat_map(|r| {
+                r.glyphs
+                    .iter()
+                    .map(|g| (g.font_id, g.glyph_id))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        ids.into_iter()
+            .map(|(id, glyph)| {
+                assert_ne!(glyph, 0, "no glyph in {sample:?}");
+                text.fonts
+                    .db()
+                    .face(id)
+                    .map(|f| f.families[0].0.clone())
+                    .unwrap_or_default()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn other_scripts_come_from_moritz_groove() {
+        let mut text = TextRenderer::new();
+        // Japanese, Chinese, Korean, Arabic, Hebrew, Thai, Devanagari,
+        // Georgian and Armenian, in every weight the interface asks for.
+        for sample in [
+            "日本語",
+            "中文",
+            "한국어",
+            "العربية",
+            "עברית",
+            "ไทย",
+            "हिन्दी",
+            "ქართული",
+            "Հայերեն",
+        ] {
+            for font in [
+                FontSpec::ui(13.0),
+                FontSpec::ui_semibold(13.0),
+                FontSpec {
+                    mono: false,
+                    weight: 700,
+                    size: 13.0,
+                },
+                FontSpec {
+                    mono: true,
+                    weight: 400,
+                    size: 13.0,
+                },
+                FontSpec::display(20.0, true),
+                FontSpec::serif(14.0, false, false),
+            ] {
+                let used = families(&mut text, sample, font);
+                assert!(
+                    used.iter().all(|f| f == FALLBACK_FAMILY),
+                    "{sample:?} with {font:?} is drawn with {used:?}"
+                );
+            }
+        }
+        // What the own fonts have stays theirs.
+        assert_eq!(
+            families(&mut text, "Größe", FontSpec::ui(13.0))[0],
+            UI_FAMILY
+        );
+        assert!(text.has_family(FALLBACK_FAMILY));
     }
 
     #[test]

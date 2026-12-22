@@ -504,10 +504,13 @@ Pfeil: weißes Glas (Weiß → Hellgrau) mit Kontur in Tinte.
 | Fenstertitel | Moritz Beat SemiBold, 10,5 pt |
 | Überschriften | Moritz Pulse |
 | Terminal, Code | Moritz Code |
+| Fremde Schriften, Mathematik, Symbole | Moritz Groove (Ausweichschrift) |
 
 Die Oberfläche nutzt ausschließlich diese Schriften. Sie stehen unter der
 MOL 1.0 und liegen mit der fontconfig-Datei `60-moritz-fonts.conf` in
-`assets/fonts/`. Der Compositor bettet Moritz Beat für die Fenstertitel ein;
+`assets/fonts/`. Moritz Groove ist nicht eingebettet: Orbit Kit, Komet und der
+Compositor holen es aus den installierten Schriften, sobald ein Zeichen fehlt,
+und fragen es vor jeder anderen Schrift des Systems. Der Compositor bettet Moritz Beat für die Fenstertitel ein;
 Clients finden die Schriften über fontconfig (in der Entwicklung installieren
 `dev/show.sh` und `dev/shot.sh` sie nach `~/.local/share/fonts/pinkstaros`).
 

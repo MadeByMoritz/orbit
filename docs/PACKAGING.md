@@ -85,7 +85,7 @@ sobald es sie gibt, etwa `packaging/<app>/pinkstaros-*.desktop` nach
 | `orbit-theme-icons` | `/usr/share/icons/PinkStarOS` (aus `xtask-assets icons`), Avatare in `/usr/share/pinkstaros/avatars` | `bin:xtask-assets path:assets/icons` |
 | `orbit-theme-cursors` | `/usr/share/icons/PinkStarOS/cursors`, `cursor.theme`, Alternative `x-cursor-theme` (Priorität 30) samt Verzeichnis `/usr/share/icons/default` für deren Link | `bin:xtask-assets path:assets/cursors` |
 | `orbit-backgrounds` | `/usr/share/backgrounds/pinkstaros/*.jpg` | `path:assets/backgrounds` |
-| `orbit-fonts` | `/usr/share/fonts/truetype/pinkstaros/*.ttf`, fontconfig-Regel | `path:assets/fonts` |
+| `orbit-fonts` | `/usr/share/fonts/truetype/pinkstaros/*.ttf`, Moritz Groove in `/usr/share/fonts/opentype/pinkstaros/*.otf`, fontconfig-Regel | `path:assets/fonts` |
 | `orbit-portal` | `/usr/libexec/orbit-portal`, `.portal`, `pinkstaros-portals.conf`, D-Bus-Aktivierung, systemd-User-Unit (aus `packaging/portal`) | `bin:orbit-portal path:packaging/portal` |
 | `orbit-theme-gtk-qt` | GTK-3-/GTK-4-/Kvantum-Themen (`xtask-assets themes`), `/etc/xdg`-Einstellungen, GSettings-Override (Liste aus `packaging/themes/install.list`) | `bin:xtask-assets path:packaging/themes/install.list` |
 | `orbit-defaults` | DNS, Zeit, Standard-Cursor | `path:assets/cursors` |

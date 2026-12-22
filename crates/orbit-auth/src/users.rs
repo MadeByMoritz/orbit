@@ -9,10 +9,22 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
-/// Names (file stems) of the bundled avatars, sorted as in
-/// `assets/icons/avatars`. The order is part of the stable mapping from
-/// user names to default avatars and must not change.
-pub const AVATARS: [&str; 8] = [
+/// Names (file stems) of the bundled avatars in `assets/icons/avatars`, in
+/// the order the settings show them: the portraits first, then the signs
+/// of the first version.
+pub const AVATARS: [&str; 20] = [
+    "astronaut",
+    "bear",
+    "dog",
+    "fox",
+    "frog",
+    "koala",
+    "lion",
+    "owl",
+    "panda",
+    "penguin",
+    "rabbit",
+    "tiger",
     "cat",
     "flower",
     "heart",
@@ -23,19 +35,24 @@ pub const AVATARS: [&str; 8] = [
     "wave",
 ];
 
+/// How many of [`AVATARS`], counted from the front, are handed out as the
+/// default picture of an account. Their order is part of the stable
+/// mapping from user names to default avatars and must not change.
+pub const DEFAULT_AVATARS: usize = 12;
+
 /// Where the packaged avatars (256 px PNGs) are installed.
 pub const AVATAR_DIR: &str = "/usr/share/pinkstaros/avatars";
 
 /// Index into [`AVATARS`] for a user name: FNV-1a (32 bit) of the UTF-8
-/// bytes modulo the avatar count. Deterministic across runs, machines and
-/// Rust versions, unlike `std::hash`.
+/// bytes modulo [`DEFAULT_AVATARS`]. Deterministic across runs, machines
+/// and Rust versions, unlike `std::hash`.
 pub fn default_avatar_index(user_name: &str) -> usize {
     let mut h: u32 = 0x811c_9dc5;
     for b in user_name.bytes() {
         h ^= u32::from(b);
         h = h.wrapping_mul(0x0100_0193);
     }
-    (h as usize) % AVATARS.len()
+    (h as usize) % DEFAULT_AVATARS
 }
 
 /// Avatar name for a user name.
@@ -599,10 +616,10 @@ mod tests {
     fn avatar_mapping_is_stable() {
         // Fixed expectations: changing the hash would change everybody's
         // default picture.
-        assert_eq!(default_avatar_index(""), 0x811c_9dc5 % 8);
+        assert_eq!(default_avatar_index(""), 0x811c_9dc5 % 12);
         let a = default_avatar_index("moritz");
         assert_eq!(a, default_avatar_index("moritz"));
-        assert!(a < AVATARS.len());
+        assert!(a < DEFAULT_AVATARS && DEFAULT_AVATARS <= AVATARS.len());
         let spread: std::collections::HashSet<usize> =
             ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
                 .iter()
@@ -626,7 +643,9 @@ mod tests {
             })
             .collect();
         found.sort();
-        assert_eq!(found, AVATARS);
+        let mut listed = AVATARS.to_vec();
+        listed.sort_unstable();
+        assert_eq!(found, listed);
     }
 
     #[test]

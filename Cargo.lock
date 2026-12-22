@@ -1883,6 +1883,7 @@ dependencies = [
  "tracing",
  "tracing-journald",
  "tracing-subscriber",
+ "unicode-script",
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
@@ -2024,6 +2025,7 @@ dependencies = [
  "smithay-client-toolkit",
  "tiny-skia",
  "toml",
+ "unicode-script",
 ]
 
 [[package]]

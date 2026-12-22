@@ -52,7 +52,7 @@ install_dev_fonts() {
     confd="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d"
     mkdir -p "$fonts" "$confd"
     changed=0
-    for f in "$REPO"/assets/fonts/*.ttf "$REPO/assets/fonts/MOL1.0.txt"; do
+    for f in "$REPO"/assets/fonts/*.ttf "$REPO"/assets/fonts/*.otf "$REPO/assets/fonts/MOL1.0.txt"; do
         if ! cmp -s "$f" "$fonts/$(basename "$f")"; then
             cp "$f" "$fonts/"
             changed=1

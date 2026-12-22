@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: LicenseRef-MOL-1.0 -->
+<!-- Avatar: an astronaut. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.35"/></filter><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="64" cy="44" r="96"><stop offset="0" stop-color="#3B3F8F"/><stop offset="1" stop-color="#0E1030"/></radialGradient><linearGradient id="a1" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="128"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9CCDA"/></linearGradient><linearGradient id="a2" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="88"><stop offset="0" stop-color="#2B2F6B"/><stop offset="1" stop-color="#0B0C1E"/></linearGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>
+<g filter="url(#sh)">
+<circle cx="18" cy="20" r="1.4" fill="#FFFFFF"/><circle cx="104" cy="14" r="1.8" fill="#FFFFFF"/><circle cx="114" cy="58" r="1.2" fill="#FFFFFF"/><circle cx="12" cy="66" r="1.2" fill="#FFFFFF"/><circle cx="34" cy="10" r="1" fill="#FFFFFF"/>
+<path d="M22,128 C22,108 40,98 64,98 C88,98 106,108 106,128 Z" fill="url(#a1)"/>
+<path d="M44,104 H84 V112 C76,118 52,118 44,112 Z" fill="#C5C9D6"/><rect x="56" y="114" width="16" height="10" rx="2" fill="#FF3D81"/>
+<circle cx="64" cy="60" r="40" fill="url(#a1)"/>
+<path d="M32,62 C32,44 46,34 64,34 C82,34 96,44 96,62 C96,78 82,88 64,88 C46,88 32,78 32,62 Z" fill="url(#a2)"/>
+<path d="M40,56 C44,44 54,40 64,40" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M72,58 l3.2,6.6 l7.2,1 l-5.2,5.1 l1.2,7.2 l-6.4,-3.4 l-6.4,3.4 l1.2,-7.2 l-5.2,-5.1 l7.2,-1 Z" fill="#FF3D81"/>
+<rect x="20" y="54" width="8" height="18" rx="3" fill="#A9AEBF"/><rect x="100" y="54" width="8" height="18" rx="3" fill="#A9AEBF"/>
+</g>
+<path d="M0,0 H128 V34 C88,46 40,46 0,34 Z" fill="#FFFFFF" fill-opacity="0.10"/>
+<rect x="1" y="1" width="126" height="126" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+</svg>

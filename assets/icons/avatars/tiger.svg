@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: LicenseRef-MOL-1.0 -->
+<!-- Avatar: a tiger. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.35"/></filter><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="64" cy="44" r="96"><stop offset="0" stop-color="#4A4A58"/><stop offset="1" stop-color="#16161C"/></radialGradient><linearGradient id="t1" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="116"><stop offset="0" stop-color="#FFA03C"/><stop offset="1" stop-color="#E86A1C"/></linearGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>
+<g filter="url(#sh)">
+<circle cx="30" cy="38" r="15" fill="url(#t1)"/><circle cx="98" cy="38" r="15" fill="url(#t1)"/>
+<circle cx="30" cy="39" r="8" fill="#FFE9D2"/><circle cx="98" cy="39" r="8" fill="#FFE9D2"/>
+<path d="M64,120 C34,120 14,102 14,76 C14,52 36,34 64,34 C92,34 114,52 114,76 C114,102 94,120 64,120 Z" fill="url(#t1)"/>
+<path d="M22,84 C30,104 50,118 64,120 C78,118 98,104 106,84 C96,84 80,86 74,96 L64,88 L54,96 C48,86 32,84 22,84 Z" fill="#FFF4E6"/>
+<path d="M64,34 L60,50 L64,56 L68,50 Z M50,37 L50,50 L55,54 Z M78,37 L78,50 L73,54 Z M15,66 L30,68 L17,74 Z M14,80 L28,80 L17,88 Z M113,66 L98,68 L111,74 Z M114,80 L100,80 L111,88 Z" fill="#231A1A"/>
+<ellipse cx="44" cy="70" rx="5" ry="5.60" fill="#1B1416"/><circle cx="45.60" cy="68.10" r="1.70" fill="#FFFFFF"/><circle cx="42.50" cy="71.80" r="0.80" fill="#FFFFFF" fill-opacity="0.7"/><ellipse cx="84" cy="70" rx="5" ry="5.60" fill="#1B1416"/><circle cx="85.60" cy="68.10" r="1.70" fill="#FFFFFF"/><circle cx="82.50" cy="71.80" r="0.80" fill="#FFFFFF" fill-opacity="0.7"/>
+<path d="M56,92 Q64,87 72,92 Q70,100 64,101 Q58,100 56,92 Z" fill="#FF3D81"/>
+<path d="M64,101 V105 M54,107 Q59,112 64,105 Q69,112 74,107" stroke="#231A1A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M0,0 H128 V34 C88,46 40,46 0,34 Z" fill="#FFFFFF" fill-opacity="0.10"/>
+<rect x="1" y="1" width="126" height="126" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+</svg>

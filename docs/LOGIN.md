@@ -43,7 +43,8 @@ Paketierungsdateien liegen in `packaging/login/` und werden nur dort gepflegt.
   `Locked`, `SystemAccount`, `SetIconFile`). Ohne AccountsService:
   `getpwent` mit `UID_MIN`/`UID_MAX` aus `/etc/login.defs`, ohne Konten mit
   `nologin`/`false`. Standard-Avatar: FNV-1a (32 bit) über den Benutzernamen
-  modulo 8, Index in `AVATARS` (alphabetisch wie `assets/icons/avatars`).
+  modulo 12, Index in `AVATARS`: Die ersten zwölf Bilder (Porträts) werden
+  als Standard vergeben, die acht Zeichen der ersten Version bleiben wählbar.
 - `protocol`: Typen, Kodierung, `LineReader`, `GreeterClient`.
   `Reply::from_event` bildet `Transaction`-Ereignisse auf dieselben
   Nachrichten ab, sodass Greeter und Sperrbildschirm eine Darstellung teilen.

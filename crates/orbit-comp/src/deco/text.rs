@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
-//! Single line text with the embedded Moritz Beat font.
+//! Single line text with the embedded Moritz Beat font, and Moritz Groove
+//! from the installed fonts for what it lacks.
+
+use std::path::PathBuf;
 
 use cosmic_text::{
-    fontdb, Attrs, Buffer, Color, Ellipsize, EllipsizeHeightLimit, Family, FontSystem, Metrics,
-    Shaping, SwashCache, Weight, Wrap,
+    fontdb, Attrs, Buffer, Color, Ellipsize, EllipsizeHeightLimit, Fallback, Family, FontSystem,
+    Metrics, Shaping, SwashCache, Weight, Wrap,
 };
 use tiny_skia::Pixmap;
 
@@ -33,11 +36,60 @@ impl FontSpec {
     }
 }
 
-/// Owns the font database and the glyph cache. The fonts are compiled into
-/// the binary so titles look the same whatever is installed.
+/// The font for what Moritz Beat lacks: other scripts, mathematics, symbols.
+pub const FALLBACK_FAMILY: &str = "Moritz Groove";
+
+/// Where the fonts of PinkStarOS are installed, for all and for one user.
+fn fallback_dirs() -> Vec<PathBuf> {
+    let mut dirs = vec![PathBuf::from("/usr/share/fonts/opentype/pinkstaros")];
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+    if let Some(data) = data {
+        dirs.push(data.join("fonts/pinkstaros"));
+    }
+    dirs
+}
+
+/// Moritz Groove and nothing else steps in for a missing character.
+struct GrooveOnly;
+
+impl Fallback for GrooveOnly {
+    fn common_fallback(&self) -> &[&'static str] {
+        &[FALLBACK_FAMILY]
+    }
+
+    fn forbidden_fallback(&self) -> &[&'static str] {
+        &[]
+    }
+
+    fn script_fallback(&self, _script: unicode_script::Script, _locale: &str) -> &[&'static str] {
+        &[FALLBACK_FAMILY]
+    }
+}
+
+fn font_system(db: fontdb::Database) -> FontSystem {
+    FontSystem::new_with_locale_and_db_and_fallback("de-DE".to_owned(), db, GrooveOnly)
+}
+
+fn embedded_database() -> fontdb::Database {
+    let mut db = fontdb::Database::new();
+    for data in [BEAT_MEDIUM, BEAT_SEMIBOLD] {
+        db.load_font_data(data.to_vec());
+    }
+    db.set_sans_serif_family(UI_FAMILY);
+    db
+}
+
+/// Owns the font database and the glyph cache. Moritz Beat is compiled into
+/// the binary so titles look the same whatever is installed. A title with
+/// characters it lacks brings in Moritz Groove from the installed fonts.
 pub struct TextRenderer {
     fonts: FontSystem,
     cache: SwashCache,
+    /// Where Moritz Groove is looked for; `None` once that has happened.
+    fallback: Option<Vec<PathBuf>>,
 }
 
 impl Default for TextRenderer {
@@ -48,15 +100,30 @@ impl Default for TextRenderer {
 
 impl TextRenderer {
     pub fn new() -> Self {
-        let mut db = fontdb::Database::new();
-        for data in [BEAT_MEDIUM, BEAT_SEMIBOLD] {
-            db.load_font_data(data.to_vec());
-        }
-        db.set_sans_serif_family(UI_FAMILY);
+        Self::with_fallback_dirs(fallback_dirs())
+    }
+
+    fn with_fallback_dirs(dirs: Vec<PathBuf>) -> Self {
         Self {
-            fonts: FontSystem::new_with_locale_and_db("de-DE".to_owned(), db),
+            fonts: font_system(embedded_database()),
             cache: SwashCache::new(),
+            fallback: Some(dirs),
         }
+    }
+
+    /// Reads the fallback font the first time a title needs it. Only its
+    /// own directories are read, so this takes no noticeable time.
+    fn load_fallback(&mut self) {
+        let Some(dirs) = self.fallback.take() else {
+            return;
+        };
+        let mut db = embedded_database();
+        for dir in dirs {
+            db.load_fonts_dir(dir);
+        }
+        self.fonts = font_system(db);
+        // The cache names fonts by their place in the replaced list.
+        self.cache = SwashCache::new();
     }
 
     pub fn has_family(&self, name: &str) -> bool {
@@ -67,6 +134,20 @@ impl TextRenderer {
     }
 
     fn layout(&mut self, text: &str, font: FontSpec, max_width: Option<f32>, scale: f32) -> Buffer {
+        let buffer = self.shape(text, font, max_width, scale);
+        if self.fallback.is_some()
+            && !text.is_ascii()
+            && buffer
+                .layout_runs()
+                .any(|run| run.glyphs.iter().any(|g| g.glyph_id == 0))
+        {
+            self.load_fallback();
+            return self.shape(text, font, max_width, scale);
+        }
+        buffer
+    }
+
+    fn shape(&mut self, text: &str, font: FontSpec, max_width: Option<f32>, scale: f32) -> Buffer {
         let size = font.size * scale;
         let mut buffer = Buffer::new(&mut self.fonts, Metrics::new(size, (size * 1.25).ceil()));
         let attrs = Attrs::new()
@@ -152,6 +233,41 @@ mod tests {
     #[test]
     fn embedded_family_is_present() {
         assert!(TextRenderer::new().has_family(UI_FAMILY));
+    }
+
+    #[test]
+    fn titles_in_other_scripts_come_from_moritz_groove() {
+        let fonts = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts"));
+        let mut text = TextRenderer::with_fallback_dirs(vec![fonts]);
+        text.measure("Dateien – Öffnen", FontSpec::semibold(13.0));
+        assert!(text.fallback.is_some(), "German needs only Moritz Beat");
+        for sample in ["日本語のウィンドウ", "Привет", "العربية"] {
+            let buffer = text.layout(sample, FontSpec::semibold(13.0), None, 1.0);
+            assert!(text.fallback.is_none());
+            let glyphs: Vec<_> = buffer
+                .layout_runs()
+                .flat_map(|r| {
+                    r.glyphs
+                        .iter()
+                        .map(|g| (g.font_id, g.glyph_id))
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            assert!(!glyphs.is_empty());
+            for (id, glyph) in glyphs {
+                assert_ne!(glyph, 0, "no glyph in {sample:?}");
+                let family = text.fonts.db().face(id).map(|f| f.families[0].0.clone());
+                assert!(
+                    matches!(family.as_deref(), Some(FALLBACK_FAMILY | UI_FAMILY)),
+                    "{sample:?} is drawn with {family:?}"
+                );
+            }
+        }
+        assert!(text.has_family(FALLBACK_FAMILY));
+        // Without the font installed the title is drawn as before.
+        let mut bare = TextRenderer::with_fallback_dirs(vec![PathBuf::from("/nonexistent")]);
+        assert!(bare.measure("日本語", FontSpec::semibold(13.0)) > 0.0);
+        assert!(bare.fallback.is_none() && !bare.has_family(FALLBACK_FAMILY));
     }
 
     #[test]

@@ -124,7 +124,12 @@ fn embedded_database() -> fontdb::Database {
 }
 
 fn font_system(db: fontdb::Database) -> FontSystem {
-    FontSystem::new_with_locale_and_db("de-DE".to_owned(), db)
+    // Characters no chosen font has come from Moritz Groove first.
+    FontSystem::new_with_locale_and_db_and_fallback(
+        "de-DE".to_owned(),
+        db,
+        orbit_kit::text::GrooveFirst::new(),
+    )
 }
 
 /// Font of Debian with coloured emoji.

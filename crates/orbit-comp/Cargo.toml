@@ -13,6 +13,8 @@ publish.workspace = true
 orbit-cli = { path = "../orbit-cli" }
 orbit-i18n = { path = "../orbit-i18n" }
 cosmic-text.workspace = true
+# The type cosmic-text names scripts with, for the fallback font of titles.
+unicode-script = "=0.5.9"
 orbit-ipc.workspace = true
 orbit-touchpad = { path = "../orbit-touchpad" }
 orbit-settings = { path = "../orbit-settings" }

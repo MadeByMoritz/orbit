@@ -33,12 +33,25 @@ fn pump(s: &mut Session, timeout: Duration, done: impl Fn(&Session) -> bool) -> 
     done(s)
 }
 
-fn user() -> String {
+fn id(option: &str) -> String {
     let out = std::process::Command::new("id")
-        .arg("-un")
+        .arg(option)
         .output()
         .unwrap();
     String::from_utf8(out.stdout).unwrap().trim().to_owned()
+}
+
+fn user() -> String {
+    id("-un")
+}
+
+/// The CI runs the tests as root, where shells end their prompt with `#`.
+fn sign() -> char {
+    if id("-u") == "0" {
+        '#'
+    } else {
+        '$'
+    }
 }
 
 fn find(shell: &str) -> Option<PathBuf> {
@@ -99,7 +112,7 @@ fn check(shell_name: &str) {
     let wait = Duration::from_secs(20);
 
     let mut run = start(&shell);
-    let home_prompt = format!("{user}:~$");
+    let home_prompt = format!("{user}:~{}", sign());
     assert!(
         pump(&mut run.session, wait, |s| last_line(s)
             .starts_with(&home_prompt)),
@@ -116,7 +129,7 @@ fn check(shell_name: &str) {
     assert_eq!(cell.fg, Color::rgb(0xff, 0x3d, 0x81), "{shell_name}");
 
     type_line(&mut run, "cd /tmp");
-    let tmp_prompt = format!("{user}:/tmp$");
+    let tmp_prompt = format!("{user}:/tmp{}", sign());
     assert!(
         pump(&mut run.session, wait, |s| last_line(s)
             .starts_with(&tmp_prompt)),
@@ -204,7 +217,7 @@ fn bash_keeps_the_users_start_files() {
     cmd.env.push(("HOME".into(), home.path().into()));
     let mut s = Session::spawn(Config::default(), &cmd, Size::new(80, 12)).unwrap();
     let wait = Duration::from_secs(20);
-    let prompt = format!("{}:~$", user());
+    let prompt = format!("{}:~{}", user(), sign());
     assert!(
         pump(&mut s, wait, |s| last_line(s).starts_with(&prompt)),
         "{}",

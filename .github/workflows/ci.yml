@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -38,15 +39,14 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
-      - name: Systempakete
+      - name: Werkzeuge für den Checkout
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends \
-            ca-certificates curl git build-essential pkg-config clang \
-            libudev-dev libinput-dev libseat-dev libxkbcommon-dev \
-            libgbm-dev libegl-dev libgles-dev libdrm-dev libpixman-1-dev \
-            libwayland-dev libpam0g-dev dbus-daemon
+          apt-get install -y --no-install-recommends ca-certificates git
       - uses: actions/checkout@v4
+      # Dieselbe Liste wie beim Paketbau: Build-Depends in packaging/deb/control.
+      - name: Build-Abhängigkeiten
+        run: sh dev/deb/inside.sh deps
       - name: Rust
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
@@ -62,15 +62,14 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
-      - name: Systempakete
+      - name: Werkzeuge für den Checkout
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends \
-            ca-certificates curl git build-essential pkg-config clang \
-            libudev-dev libinput-dev libseat-dev libxkbcommon-dev \
-            libgbm-dev libegl-dev libgles-dev libdrm-dev libpixman-1-dev \
-            libwayland-dev libpam0g-dev dbus-daemon
+          apt-get install -y --no-install-recommends ca-certificates git
       - uses: actions/checkout@v4
+      # Dieselbe Liste wie beim Paketbau: Build-Depends in packaging/deb/control.
+      - name: Build-Abhängigkeiten
+        run: sh dev/deb/inside.sh deps
       - name: Rust
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \

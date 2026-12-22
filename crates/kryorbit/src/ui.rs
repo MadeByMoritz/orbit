@@ -1629,6 +1629,16 @@ mod tests {
         ];
         for cmd in all {
             w.act(cmd);
+            // The answer about the other keyring comes after the page.
+            if w.u.page == Page::Migrate {
+                let nothing_else = work::Situation {
+                    rings: None,
+                    closed: false,
+                    serving: daemon::Serving::Nobody,
+                    active: false,
+                };
+                w.u.done(&mut w.a, Ok(Done::Situation(nothing_else)));
+            }
             // Every page leads somewhere.
             assert!(w.u.buttons.len() > 5, "{}", w.u.buttons.len());
         }

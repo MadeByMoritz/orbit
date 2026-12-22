@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=Starsnip
+GenericName=Screenshot
+GenericName[de]=Bildschirmfoto
+Comment=Take a picture of an area, a window or the screen
+Comment[de]=Einen Bereich, ein Fenster oder den Bildschirm aufnehmen
+Exec=starsnip
+Icon=accessories-screenshot
+Categories=Utility;Graphics;
+Keywords=screenshot;snip;capture;print;
+Keywords[de]=Bildschirmfoto;Screenshot;Aufnahme;Ausschnitt;Drucken;
+Actions=area;window;screen;
+
+[Desktop Action area]
+Name=Capture an area
+Name[de]=Bereich aufnehmen
+Exec=starsnip --area
+
+[Desktop Action window]
+Name=Capture the active window
+Name[de]=Aktives Fenster aufnehmen
+Exec=starsnip --window
+
+[Desktop Action screen]
+Name=Capture the screen
+Name[de]=Bildschirm aufnehmen
+Exec=starsnip --screen

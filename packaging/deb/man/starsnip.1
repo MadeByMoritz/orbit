@@ -1,0 +1,44 @@
+.\" SPDX-License-Identifier: LicenseRef-MOL-1.0
+.TH STARSNIP 1 2026-12-22 "PinkStarOS" "PinkStarOS desktop"
+.SH NAME
+starsnip \- screenshot tool of the PinkStarOS desktop
+.SH SYNOPSIS
+.B starsnip
+.RB [ \-\-area " | " \-\-window " | " \-\-screen ]
+.RB [ \-\-delay
+.IR seconds ]
+.SH DESCRIPTION
+Takes a picture of an area chosen with the mouse, of the active window or
+of the screen under the pointer, and shows it afterwards. From there the
+file can be copied, saved to another folder, opened, shown in its folder
+or moved to the trash.
+.PP
+The compositor of the desktop takes the picture. It goes to the folder
+for screenshots in the pictures folder and onto the clipboard, exactly as
+with the Print key. The window of Starsnip is never in the picture.
+.SH OPTIONS
+.TP
+.B \-\-area
+Choose an area with the mouse right away. Escape or the right mouse
+button leaves the choice.
+.TP
+.B \-\-window
+Take the active window right away.
+.TP
+.B \-\-screen
+Take the screen under the pointer right away.
+.TP
+.BI \-\-delay " seconds"
+Wait this long before the picture, 0 to 60. Without one of the options
+above, the delay is preselected in the window.
+.TP
+.BR \-h ", " \-\-help
+Show the usage.
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.SH EXIT STATUS
+0 on success, 1 if the window could not be opened, 2 for a wrong argument.
+.SH SEE ALSO
+.BR orbitctl (1),
+.BR orbit-imageview (1)

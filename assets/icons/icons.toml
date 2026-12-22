@@ -3063,7 +3063,7 @@ name = "screenshot-tool"
 context = "apps"
 layers = ["devices/monitor", "apps/viewfinder"]
 small = ["apps/small/screenshot"]
-aliases = ["accessories-screenshot", "applets-screenshooter", "org.gnome.Screenshot", "flameshot", "spectacle", "org.kde.spectacle"]
+aliases = ["accessories-screenshot", "applets-screenshooter", "starsnip", "pinkstaros-starsnip", "org.gnome.Screenshot", "flameshot", "spectacle", "org.kde.spectacle"]
 
 [[icon]]
 name = "color-picker"

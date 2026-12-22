@@ -1,0 +1,15 @@
+# requires: bin:starsnip
+# optional: packaging/starsnip/*.desktop usr/share/applications/
+Package: orbit-starsnip
+Architecture: any
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+ orbit-compositor (= ${binary:Version}),
+Recommends:
+ orbit-viewer,
+ orbit-files,
+ orbit-portal,
+Description: screenshot tool of the Orbit desktop
+ Starsnip takes a picture of an area, a window or the screen, with a
+ delay if wanted, and shows the result to copy, save or delete.

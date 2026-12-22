@@ -11,7 +11,11 @@
       "shares": [
         {
           "id": "claude",
-          "p": 98
+          "p": 96
+        },
+        {
+          "id": "codex",
+          "p": 2
         },
         {
           "id": "human",
@@ -28,7 +32,11 @@
       "shares": [
         {
           "id": "claude",
-          "p": 100
+          "p": 74
+        },
+        {
+          "id": "codex",
+          "p": 26
         }
       ],
       "otherMembers": []
@@ -41,11 +49,11 @@
       "shares": [
         {
           "id": "claude",
-          "p": 97
+          "p": 96
         },
         {
           "id": "codex",
-          "p": 1
+          "p": 2
         },
         {
           "id": "human",
@@ -62,11 +70,11 @@
       "shares": [
         {
           "id": "claude",
-          "p": 98
+          "p": 94
         },
         {
           "id": "codex",
-          "p": 1
+          "p": 5
         },
         {
           "id": "human",

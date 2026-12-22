@@ -268,6 +268,8 @@ impl Page for Sound {
                 | "sound.notify"
                 | "sound.bell"
                 | "sound.level"
+                | "sound.screenshot"
+                | "sound.login"
                 | "sound.usb_in"
                 | "sound.usb_out"
                 | "sound.bt_in"
@@ -331,9 +333,13 @@ impl Page for Sound {
             tr("Absteigend"),
             tr("Glas"),
             tr("Sanft"),
+            tr("Auslöser"),
+            tr("Willkommen"),
         ];
-        let fields: [(&str, CueField); 7] = [
+        let fields: [(&str, CueField); 9] = [
             ("sound.level", |s| &mut s.level),
+            ("sound.screenshot", |s| &mut s.screenshot),
+            ("sound.login", |s| &mut s.login),
             ("sound.usb_in", |s| &mut s.usb_in),
             ("sound.usb_out", |s| &mut s.usb_out),
             ("sound.bt_in", |s| &mut s.bt_in),

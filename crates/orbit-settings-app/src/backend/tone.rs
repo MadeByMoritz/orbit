@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use orbit_i18n::tr;
+use orbit_system::tone::scale::{A5, D5, FIS5};
 use orbit_system::tone::{self, Note};
 
 /// Samples per second and per measurement of the microphone.
@@ -29,16 +30,13 @@ fn notes(speaker: Speaker) -> Vec<[i16; 2]> {
         start,
         length: 0.5,
     };
-    tone::chime(
-        &[note(523.25, 0.0), note(659.25, 0.3), note(783.99, 0.6)],
-        0.4,
-    )
-    .into_iter()
-    .map(|[value, _]| match speaker {
-        Speaker::Left => [value, 0],
-        Speaker::Right => [0, value],
-    })
-    .collect()
+    tone::chime(&[note(D5, 0.0), note(FIS5, 0.3), note(A5, 0.6)], 0.4)
+        .into_iter()
+        .map(|[value, _]| match speaker {
+            Speaker::Left => [value, 0],
+            Speaker::Right => [0, value],
+        })
+        .collect()
 }
 
 /// Plays the tone on the default device; blocks until it is over.

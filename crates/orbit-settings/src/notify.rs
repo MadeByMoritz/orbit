@@ -120,6 +120,9 @@ pub(crate) const NOTIFICATIONS_DOCS: &[(&str, &str)] = &[
     ),
 ];
 
+/// The highest number of a sound, see `orbit_system::tone::cue`.
+pub const CUES: u32 = 7;
+
 /// What the desktop lets hear.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -131,6 +134,10 @@ pub struct Sounds {
     pub bt_out: u32,
     pub ac_in: u32,
     pub ac_out: u32,
+    /// A screenshot was taken.
+    pub screenshot: u32,
+    /// The desktop is there after signing in.
+    pub login: u32,
 
     pub notifications: bool,
     /// The bell that programs ring, such as a terminal on a wrong key.
@@ -149,6 +156,8 @@ impl Default for Sounds {
             bt_out: 3,
             ac_in: 2,
             ac_out: 5,
+            screenshot: 6,
+            login: 7,
             notifications: true,
             bell: true,
             volume: 50,
@@ -158,28 +167,35 @@ impl Default for Sounds {
 
 impl Sounds {
     pub(crate) fn validate(&mut self, notes: &mut Vec<String>) {
-        clamp_u32(&mut self.level, 0..=5, "[sounds] level", notes);
-        clamp_u32(&mut self.usb_in, 0..=5, "[sounds] usb_in", notes);
-        clamp_u32(&mut self.usb_out, 0..=5, "[sounds] usb_out", notes);
-        clamp_u32(&mut self.bt_in, 0..=5, "[sounds] bt_in", notes);
-        clamp_u32(&mut self.bt_out, 0..=5, "[sounds] bt_out", notes);
-        clamp_u32(&mut self.ac_in, 0..=5, "[sounds] ac_in", notes);
-        clamp_u32(&mut self.ac_out, 0..=5, "[sounds] ac_out", notes);
+        clamp_u32(&mut self.level, 0..=CUES, "[sounds] level", notes);
+        clamp_u32(&mut self.usb_in, 0..=CUES, "[sounds] usb_in", notes);
+        clamp_u32(&mut self.usb_out, 0..=CUES, "[sounds] usb_out", notes);
+        clamp_u32(&mut self.bt_in, 0..=CUES, "[sounds] bt_in", notes);
+        clamp_u32(&mut self.bt_out, 0..=CUES, "[sounds] bt_out", notes);
+        clamp_u32(&mut self.ac_in, 0..=CUES, "[sounds] ac_in", notes);
+        clamp_u32(&mut self.ac_out, 0..=CUES, "[sounds] ac_out", notes);
+        clamp_u32(&mut self.screenshot, 0..=CUES, "[sounds] screenshot", notes);
+        clamp_u32(&mut self.login, 0..=CUES, "[sounds] login", notes);
         clamp_u32(&mut self.volume, 0..=100, "[sounds] volume", notes);
     }
 }
 
 pub(crate) const SOUNDS_DOCS: &[(&str, &str)] = &[
-    ("level", mark("Lautstärke ändern. 0 = aus, 1–5 = Klang.")),
-    ("usb_in", mark("USB angeschlossen. 0 = aus, 1–5 = Klang.")),
-    ("usb_out", mark("USB entfernt. 0 = aus, 1–5 = Klang.")),
-    ("bt_in", mark("Bluetooth verbunden. 0 = aus, 1–5 = Klang.")),
-    ("bt_out", mark("Bluetooth getrennt. 0 = aus, 1–5 = Klang.")),
+    ("level", mark("Lautstärke ändern. 0 = aus, 1–7 = Klang.")),
+    ("usb_in", mark("USB angeschlossen. 0 = aus, 1–7 = Klang.")),
+    ("usb_out", mark("USB entfernt. 0 = aus, 1–7 = Klang.")),
+    ("bt_in", mark("Bluetooth verbunden. 0 = aus, 1–7 = Klang.")),
+    ("bt_out", mark("Bluetooth getrennt. 0 = aus, 1–7 = Klang.")),
     (
         "ac_in",
-        mark("Netzteil angeschlossen. 0 = aus, 1–5 = Klang."),
+        mark("Netzteil angeschlossen. 0 = aus, 1–7 = Klang."),
     ),
-    ("ac_out", mark("Netzteil entfernt. 0 = aus, 1–5 = Klang.")),
+    ("ac_out", mark("Netzteil entfernt. 0 = aus, 1–7 = Klang.")),
+    (
+        "screenshot",
+        mark("Bildschirmfoto aufgenommen. 0 = aus, 1–7 = Klang."),
+    ),
+    ("login", mark("Nach dem Anmelden. 0 = aus, 1–7 = Klang.")),
     ("notifications", mark("Ein Ton bei neuen Meldungen.")),
     (
         "bell",

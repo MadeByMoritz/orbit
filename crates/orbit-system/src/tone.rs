@@ -78,19 +78,51 @@ pub fn play(file: &Path, volume: f64) -> bool {
         .is_ok_and(|s| s.success())
 }
 
+/// The notes every sound of the desktop is made of: D major without its
+/// fourth and seventh. Whatever sounds together or shortly after one
+/// another then fits, a notification over a device cue as well.
+pub mod scale {
+    pub const A4: f64 = 440.0;
+    pub const D5: f64 = 587.33;
+    pub const E5: f64 = 659.26;
+    pub const FIS5: f64 = 739.99;
+    pub const A5: f64 = 880.0;
+    pub const B5: f64 = 987.77;
+    pub const D6: f64 = 1174.66;
+    pub const FIS6: f64 = 1479.98;
+}
+
+/// The highest number [`cue`] knows.
+pub const CUES: u32 = 7;
+
 /// Short system sounds shared by the shell and the settings preview.
+/// 0 is silence.
 pub fn cue(id: u32) -> Vec<Note> {
+    use scale::*;
     let note = |pitch, start, length| Note {
         pitch,
         start,
         length,
     };
     match id {
-        1 => vec![note(740.0, 0.0, 0.105)],
-        2 => vec![note(523.25, 0.0, 0.16), note(784.0, 0.075, 0.22)],
-        3 => vec![note(784.0, 0.0, 0.16), note(523.25, 0.075, 0.22)],
-        4 => vec![note(987.77, 0.0, 0.24), note(1479.98, 0.04, 0.19)],
-        5 => vec![note(392.0, 0.0, 0.23)],
+        // Pulse.
+        1 => vec![note(FIS5, 0.0, 0.105)],
+        // Rising and falling: a fifth, up or down.
+        2 => vec![note(D5, 0.0, 0.16), note(A5, 0.075, 0.22)],
+        3 => vec![note(A5, 0.0, 0.16), note(D5, 0.075, 0.22)],
+        // Glass.
+        4 => vec![note(B5, 0.0, 0.24), note(FIS6, 0.04, 0.19)],
+        // Soft.
+        5 => vec![note(A4, 0.0, 0.23)],
+        // Shutter: two quick taps, like a camera.
+        6 => vec![note(FIS6, 0.0, 0.06), note(D6, 0.055, 0.11)],
+        // Welcome: the chord of the key, bottom to top.
+        7 => vec![
+            note(D5, 0.0, 0.34),
+            note(FIS5, 0.1, 0.34),
+            note(A5, 0.2, 0.34),
+            note(D6, 0.3, 0.62),
+        ],
         _ => vec![],
     }
 }
@@ -102,10 +134,28 @@ mod tests {
     #[test]
     fn cues_are_short_and_silence_is_explicit() {
         assert!(cue(0).is_empty());
-        for id in 1..=5 {
+        assert!(cue(CUES + 1).is_empty());
+        for id in 1..=CUES {
             let samples = chime(&cue(id), 0.5);
-            assert!(samples.len() < RATE as usize / 3);
+            // Only the welcome is a small melody.
+            let limit = if id == 7 {
+                RATE as usize
+            } else {
+                RATE as usize / 3
+            };
+            assert!(samples.len() < limit, "{id}");
             assert!(samples.iter().any(|s| s[0] != 0));
+        }
+    }
+
+    #[test]
+    fn every_cue_stays_in_the_key() {
+        use scale::*;
+        let key = [A4, D5, E5, FIS5, A5, B5, D6, FIS6];
+        for id in 1..=CUES {
+            for n in cue(id) {
+                assert!(key.contains(&n.pitch), "cue {id}: {}", n.pitch);
+            }
         }
     }
 

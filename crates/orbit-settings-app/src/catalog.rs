@@ -336,6 +336,8 @@ pub const SETTINGS: &[Setting] = settings![
     "sound.notify", Sound, mark("Ton bei Meldungen"), mark("benachrichtigung klang geräusch stumm");
     "sound.bell", Sound, mark("Signalton"), mark("glocke piepen terminal fehler warnton");
     "sound.level", Sound, mark("Lautstärke ändern"), mark("systemtöne klang geräte hörprobe");
+    "sound.screenshot", Sound, mark("Bildschirmfoto aufgenommen"), mark("systemtöne klang starsnip auslöser hörprobe");
+    "sound.login", Sound, mark("Nach dem Anmelden"), mark("systemtöne klang start willkommen hörprobe");
     "sound.usb_in", Sound, mark("USB angeschlossen"), mark("systemtöne klang geräte hörprobe");
     "sound.usb_out", Sound, mark("USB entfernt"), mark("systemtöne klang geräte hörprobe");
     "sound.bt_in", Sound, mark("Bluetooth verbunden"), mark("systemtöne klang geräte hörprobe");

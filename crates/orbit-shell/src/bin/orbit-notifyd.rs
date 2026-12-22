@@ -415,6 +415,16 @@ fn setup(rt: &mut Runtime) -> Result<(), wayland::Error> {
             if state.settings.sounds.bell {
                 state.chime.play(Sound::Bell, state.settings.sounds.volume);
             }
+        } else if matches!(
+            m,
+            IpcMessage::Event(orbit_ipc::Event::ScreenshotSaved { .. })
+        ) {
+            // Asked for by the user, so it is heard during do not disturb too.
+            let state = s.borrow();
+            let sounds = &state.settings.sounds;
+            state
+                .chime
+                .play(Sound::Cue(sounds.screenshot), sounds.volume);
         } else if let IpcMessage::Event(orbit_ipc::Event::Custom { name }) = m {
             // The media keys arrive as compositor events. Changing the
             // level is all that is needed: the OSD follows the system.
@@ -441,8 +451,28 @@ fn setup(rt: &mut Runtime) -> Result<(), wayland::Error> {
         Err(e) => tracing::warn!(error = %e, "settings are not watched"),
     }
     serve(rt, &st)?;
+    greet(&st.borrow());
     let _ = SurfaceId::Osd;
     Ok(())
+}
+
+/// The sound after signing in. Once per session: this service may start
+/// again, signing in does not repeat.
+fn greet(state: &State) {
+    let Some(dir) = orbit_shell::bridge::socket_path().and_then(|p| Some(p.parent()?.to_owned()))
+    else {
+        return;
+    };
+    let fresh = std::fs::create_dir_all(&dir).is_ok()
+        && std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(dir.join("greeted"))
+            .is_ok();
+    if fresh {
+        let sounds = &state.settings.sounds;
+        state.chime.play(Sound::Cue(sounds.login), sounds.volume);
+    }
 }
 
 const MINUTE: Duration = Duration::from_secs(60);

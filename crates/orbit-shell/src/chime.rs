@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{sync_channel, SyncSender};
 
+use orbit_system::tone::scale::{A5, B5, D6, E5, FIS5};
 use orbit_system::tone::{self, Note};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +29,8 @@ impl Sound {
             Sound::Cue(2) => "rise",
             Sound::Cue(3) => "fall",
             Sound::Cue(4) => "glass",
+            Sound::Cue(6) => "shutter",
+            Sound::Cue(7) => "welcome",
             Sound::Cue(_) => "soft",
         }
     }
@@ -41,15 +44,15 @@ impl Sound {
         match self {
             // Up a fourth: something came in.
             Sound::Message | Sound::File(_) => {
-                vec![note(880.0, 0.0, 0.35), note(1174.66, 0.09, 0.6)]
+                vec![note(A5, 0.0, 0.35), note(D6, 0.09, 0.6)]
             }
             Sound::Critical => vec![
-                note(987.77, 0.0, 0.3),
-                note(739.99, 0.16, 0.3),
-                note(987.77, 0.32, 0.6),
+                note(B5, 0.0, 0.3),
+                note(FIS5, 0.16, 0.3),
+                note(B5, 0.32, 0.6),
             ],
             Sound::Cue(id) => tone::cue(*id),
-            Sound::Bell => vec![note(659.26, 0.0, 0.25)],
+            Sound::Bell => vec![note(E5, 0.0, 0.25)],
         }
     }
 }

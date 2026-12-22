@@ -269,8 +269,15 @@ mod tests {
     #[test]
     fn programs_are_told_apart() {
         let own = of_process(std::process::id()).unwrap();
-        assert!(matches!(&own, Identity::Own { digest, .. } if digest.len() == 32));
-        assert!(!own.may_skip_password());
+        // Built and run by root, as in a container, the test itself is a
+        // program of the system.
+        let exe = std::env::current_exe().unwrap().canonicalize().unwrap();
+        if system_owned(&exe) {
+            assert_eq!(own, Identity::System(exe));
+        } else {
+            assert!(matches!(&own, Identity::Own { digest, .. } if digest.len() == 32));
+            assert!(!own.may_skip_password());
+        }
         assert_eq!(
             Identity::of_path(own.path().unwrap().to_str().unwrap()).unwrap(),
             own

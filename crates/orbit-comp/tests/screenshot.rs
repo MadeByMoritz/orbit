@@ -109,6 +109,31 @@ fn area_selection_darkens_shows_and_saves_the_area() {
 }
 
 #[test]
+fn a_click_without_dragging_takes_no_picture() {
+    let comp = start("shot-click");
+    let events = subscribe(&comp);
+    let shots = comp.dir.join("Bilder/Bildschirmfotos");
+    let count = || std::fs::read_dir(&shots).map(|d| d.count()).unwrap_or(0);
+    key(&comp, "Shift+Print");
+    pointer(&comp, 100.0, 100.0, Some("left-down"));
+    pointer(&comp, 100.0, 100.0, Some("left-up"));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert_eq!(count(), 0, "a click saved a picture");
+    // The selection is still running: now an area is dragged.
+    pointer(&comp, 100.0, 100.0, Some("left-down"));
+    pointer(&comp, 300.0, 250.0, None);
+    pointer(&comp, 300.0, 250.0, Some("left-up"));
+    let Event::ScreenshotSaved { path } = expect_event(&events, "saved", |e| {
+        matches!(e, Event::ScreenshotSaved { .. })
+    }) else {
+        unreachable!()
+    };
+    let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(png_size(&file), (200, 150));
+    assert_eq!(count(), 1);
+}
+
+#[test]
 fn escape_cancels_the_area_selection() {
     let comp = start("shot-cancel");
     let before = pixel(&comp, 20, 20);

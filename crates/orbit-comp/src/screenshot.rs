@@ -349,6 +349,15 @@ impl Comp {
         let Some(rect) = sel.rect() else {
             return;
         };
+        // A click without dragging chooses nothing: it used to save a
+        // picture of one pixel. The selection goes on until an area is
+        // dragged or it is left with Escape or the right button.
+        if sel.anchor == Some(sel.pointer) {
+            if let Some(sel) = self.screenshots.selection.as_mut() {
+                sel.anchor = None;
+            }
+            return;
+        }
         self.end_selection();
         if let Err(e) = self.capture_area(&sel.output, rect) {
             warn!("screenshot failed: {e}");

@@ -30,12 +30,13 @@ pub enum Category {
     Printers,
     DefaultApps,
     Startup,
+    Updates,
     Zenit,
     About,
 }
 
 impl Category {
-    pub const ALL: [Category; 23] = [
+    pub const ALL: [Category; 24] = [
         Category::Appearance,
         Category::Panel,
         Category::Keyboard,
@@ -57,6 +58,7 @@ impl Category {
         Category::Printers,
         Category::DefaultApps,
         Category::Startup,
+        Category::Updates,
         Category::Zenit,
         Category::About,
     ];
@@ -89,6 +91,7 @@ impl Category {
             Category::Printers => tr("Drucker"),
             Category::DefaultApps => tr("Standardprogramme"),
             Category::Startup => tr("Autostart"),
+            Category::Updates => tr("Aktualisierung"),
             Category::Zenit => tr("Treiber und Firmware"),
             Category::About => tr("Über PinkStarOS"),
         }
@@ -118,6 +121,9 @@ impl Category {
             Category::Printers => tr("Drucker einrichten, Aufträge ansehen und abbrechen."),
             Category::DefaultApps => tr("Programme, die Dateien und Adressen öffnen."),
             Category::Startup => tr("Programme, die beim Anmelden starten."),
+            Category::Updates => {
+                tr("Neue Versionen von PinkStarOS und Debian suchen und einspielen.")
+            }
             Category::Zenit => tr("Zenit prüft Hardware und installiert passende Pakete."),
             Category::About => tr("System, Version, Hardware und Lizenzen."),
         }
@@ -146,6 +152,7 @@ impl Category {
             Category::Printers => "printer",
             Category::DefaultApps => "preferences-desktop-default-applications",
             Category::Startup => "media-playback-start",
+            Category::Updates => "system-software-update",
             Category::Zenit => "preferences-system",
             Category::About => "help-about",
         }
@@ -175,6 +182,7 @@ impl Category {
             Category::Printers => "drucker",
             Category::DefaultApps => "standardprogramme",
             Category::Startup => "autostart",
+            Category::Updates => "aktualisierung",
             Category::Zenit => "zenit",
             Category::About => "ueber",
         }
@@ -204,6 +212,7 @@ impl Category {
             Category::Printers => "printers",
             Category::DefaultApps => "default-apps",
             Category::Startup => "startup",
+            Category::Updates => "updates",
             Category::Zenit => "drivers",
             Category::About => "about",
         }
@@ -242,6 +251,9 @@ impl Category {
             Category::Printers => tr("drucken papier tinte toner warteschlange"),
             Category::DefaultApps => tr("browser mail standard öffnen mit standardanwendungen"),
             Category::Startup => tr("starten anmelden hochfahren login"),
+            Category::Updates => {
+                tr("update aktualisierung upgrade pinkpkg pakete neue version sicherheit")
+            }
             Category::Zenit => tr("zenit treiber firmware hardware module wiederherstellung"),
             Category::About => tr("system version hardware info lizenz"),
         }
@@ -476,6 +488,9 @@ pub const SETTINGS: &[Setting] = settings![
     "startup.list", Startup, mark("Programme"), mark("anmelden login starten abschalten");
     "startup.program", Startup, mark("Programm"), mark("hinzufügen anmelden starten");
     "startup.command", Startup, mark("Befehl"), mark("hinzufügen skript anmelden starten");
+    "updates.state", Updates, mark("Stand"), mark("update aktualisieren neue version suchen pinkpkg");
+    "updates.list", Updates, mark("Was neu ist"), mark("pakete versionen debian");
+    "updates.how", Updates, mark("So läuft ein Update"), mark("wiederherstellungspunkt sanctuary terminal");
     "zenit.scan", Zenit, mark("Hardwareprüfung"), mark("treiber firmware zenit");
     "zenit.bios", Zenit, mark("BIOS und UEFI"), mark("bios uefi firmware fwupd lvfs update");
     "zenit.history", Zenit, mark("Prüfverlauf"), mark("zenit automatische prüfung protokoll diagnose kopieren");

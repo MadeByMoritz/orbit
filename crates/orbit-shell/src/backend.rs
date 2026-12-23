@@ -106,6 +106,9 @@ pub trait Backend {
     /// Look for settings and files; the answers arrive as `Found`. `None`
     /// ends the search.
     fn find(&mut self, _wanted: Option<Wanted>) {}
+    /// Ask again whether there are updates; the answer arrives as
+    /// [`crate::updates::Pending`].
+    fn look_for_updates(&mut self) {}
     /// Open a file with the program for its type.
     fn open(&mut self, path: &Path);
     /// Start a program from its desktop entry, optionally one of its

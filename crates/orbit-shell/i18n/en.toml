@@ -223,3 +223,10 @@
 "Niedriger Akkustand" = "Low battery"
 
 "Netzbetrieb" = "AC power"
+
+# Updates and the window switcher
+"{n} Update steht bereit" = { one = "{n} update is ready", other = "{n} updates are ready" }
+"{n} Update steht bereit:" = { one = "{n} update is ready:", other = "{n} updates are ready:" }
+"{n} Paket" = { one = "{n} package", other = "{n} packages" }
+"Aktualisierung" = "Updates"
+"Anzeigen und aktualisieren" = "Show and update"

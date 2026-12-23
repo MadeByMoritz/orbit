@@ -220,6 +220,7 @@ fn setup(rt: &mut Runtime, start: Startup) -> Result<(), wayland::Error> {
     );
     let cast = backend.cast_listener();
     let found = backend.found_listener();
+    let updates = backend.updates_listener();
     let mut panel = start.panel(Box::new(backend), &start.base);
     panel.set_user_source(Box::new(orbit_shell::user::current_user));
     let store = Store::from_base(&start.base);
@@ -283,6 +284,9 @@ fn setup(rt: &mut Runtime, start: Startup) -> Result<(), wayland::Error> {
     let s = Rc::clone(&st);
     let finds = rt.channel(move |rt, f| with(rt, &s, |p, h| p.found(h, f)))?;
     found.set(move |f| finds.send(f));
+    let s = Rc::clone(&st);
+    let pending = rt.channel(move |rt, u| with(rt, &s, |p, h| p.set_updates(h, u)))?;
+    updates.set(move |u| pending.send(u));
     live::follow_notifyd(bridge, move |summary| notes.send(summary));
     match store.watch() {
         Ok(watcher) => {

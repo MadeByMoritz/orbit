@@ -4,6 +4,8 @@
 //! icon simply disappears.
 
 use orbit_i18n::{language, tr, trn, Language};
+
+use crate::updates::Pending;
 use std::time::Duration;
 
 use orbit_system::audio::AudioState;
@@ -337,6 +339,17 @@ pub fn sharing(count: usize) -> Option<Indicator> {
         Indicator::new(
             "screen-shared",
             tr("Der Bildschirm wird geteilt. Anklicken zeigt, was, und beendet es."),
+        )
+    })
+}
+
+/// Updates that wait: shown only while there are some.
+pub fn updates(pending: &Pending) -> Option<Indicator> {
+    let n = pending.count();
+    (n > 0).then(|| {
+        Indicator::new(
+            "software-update-available",
+            orbit_i18n::trn!("{n} Update steht bereit", "{n} Updates stehen bereit", n),
         )
     })
 }

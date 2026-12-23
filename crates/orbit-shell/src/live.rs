@@ -136,6 +136,7 @@ pub struct LiveBackend {
     terminal: Option<Vec<String>>,
     cast: CastLink,
     finder: Finder,
+    updates: crate::updates::Watch,
     saver: Option<orbit_system::power::SaverHold>,
 }
 
@@ -154,6 +155,7 @@ impl LiveBackend {
             terminal,
             cast: CastLink::default(),
             finder: Finder::default(),
+            updates: crate::updates::Watch::start(),
             saver: None,
         }
     }
@@ -161,6 +163,11 @@ impl LiveBackend {
     /// Where the reports of wireless displays go.
     pub fn cast_listener(&self) -> CastListener {
         self.cast.listener()
+    }
+
+    /// Where the answers about updates go.
+    pub fn updates_listener(&self) -> crate::updates::UpdatesListener {
+        self.updates.listener()
     }
 
     /// Where what is found goes.
@@ -298,6 +305,10 @@ impl Backend for LiveBackend {
 
     fn find(&mut self, wanted: Option<Wanted>) {
         self.finder.find(wanted);
+    }
+
+    fn look_for_updates(&mut self) {
+        self.updates.look_now();
     }
 
     fn open(&mut self, path: &Path) {

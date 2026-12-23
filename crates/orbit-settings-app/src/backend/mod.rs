@@ -30,6 +30,7 @@ pub mod share;
 pub mod storage;
 pub mod thumbs;
 pub mod tone;
+pub mod updates;
 pub mod zenit;
 
 use std::collections::HashMap;
@@ -1029,6 +1030,8 @@ fn problem(e: &orbit_system::Error) -> String {
 #[derive(Debug, Clone)]
 pub enum Job {
     Zenit(zenit::Operation),
+    /// Look for updates, fetch the lists or upgrade.
+    Updates(updates::Operation),
     /// Background previews, one result per picture.
     Thumbnails(Vec<PathBuf>),
     LoadDns,
@@ -1085,6 +1088,7 @@ pub enum Job {
 #[derive(Debug, Clone)]
 pub enum Done {
     Zenit(Box<Result<zenit::Report, String>>),
+    Updates(Box<Result<updates::Report, String>>),
     Thumbnail(PathBuf, Result<RgbaImage, String>),
     Square(PathBuf, Result<RgbaImage, String>),
     CropSource(PathBuf, Result<RgbaImage, String>),
@@ -1301,6 +1305,7 @@ impl Runner {
                 }
             }
             Job::Zenit(op) => emit(Done::Zenit(Box::new(zenit::run(op, self.demo)))),
+            Job::Updates(op) => emit(Done::Updates(Box::new(updates::run(op, self.demo)))),
             Job::Hostname(name) => {
                 let result = if self.demo {
                     Ok(())

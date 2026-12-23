@@ -23,6 +23,7 @@ pub mod panel;
 pub mod setup;
 pub mod surface;
 pub mod ui;
+pub mod updates;
 pub mod user;
 pub mod wayland;
 

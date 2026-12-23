@@ -56,6 +56,7 @@ use crate::ui::scroll::ScrollColumn;
 use crate::ui::start::{Footer, StartMenu, UserHeader, MENU_HEIGHT, MENU_MARGIN, MENU_WIDTH};
 use crate::ui::switcher::{self, SwitchEntry, SwitcherView};
 use crate::ui::tray::{self, TrayBox, TrayButton};
+use crate::updates::Pending;
 
 /// Who is logged in, for the start menu header.
 #[derive(Debug, Clone, PartialEq)]
@@ -148,6 +149,8 @@ pub enum PopupKind {
     Clock,
     /// Symbols of programs that are not always visible.
     Tray,
+    /// Updates that wait, only while there are some.
+    Updates,
 }
 
 /// What a widget inside a popup does.
@@ -196,6 +199,8 @@ enum Cmd {
     Clear,
     Note(u32),
     Calendar,
+    /// Open the page of the settings that shows and installs updates.
+    OpenUpdates,
 }
 
 struct OpenPopup {
@@ -416,6 +421,8 @@ pub struct Panel {
     sharing: Vec<Shared>,
     /// The widget of the window switcher while it is shown.
     switcher_view: Option<WidgetId>,
+    /// What an upgrade would bring, as PinkPkg said last.
+    updates: Pending,
     /// The active keyboard layout.
     layout: usize,
     cast: Cast,
@@ -539,6 +546,7 @@ impl Panel {
             tray_drag: false,
             sharing: Vec::new(),
             switcher_view: None,
+            updates: Pending::default(),
             layout: 0,
             cast: Cast::default(),
             outputs: Vec::new(),
@@ -652,6 +660,7 @@ impl Panel {
         let tray = app.add_child(right, TrayBox::row());
         let mut status_ids = Vec::new();
         for kind in [
+            PopupKind::Updates,
             PopupKind::Cast,
             PopupKind::Sharing,
             PopupKind::Network,
@@ -766,6 +775,7 @@ impl Panel {
                     .len()
                     .saturating_sub(usize::from(self.cast.showing)),
             ),
+            PopupKind::Updates => status::updates(&self.updates),
             PopupKind::Network => status::network(&self.network),
             PopupKind::Bluetooth => status::bluetooth(&self.bluetooth),
             PopupKind::Volume => status::volume(&self.audio),
@@ -1097,6 +1107,8 @@ impl Panel {
             match name.as_str() {
                 "start-menu-toggle" => self.toggle_start(s, Instant::now()),
                 "cast-menu" => self.toggle_cast(s),
+                // An upgrade ran: what waits is something else now.
+                "updates-changed" => self.backend.look_for_updates(),
                 _ => {}
             }
             return;
@@ -1724,6 +1736,7 @@ impl Panel {
         match kind {
             PopupKind::Cast => (tr("Auf ein Display übertragen"), 340.0),
             PopupKind::Sharing => (tr("Bildschirm wird geteilt"), 300.0),
+            PopupKind::Updates => (tr("Aktualisierung"), 300.0),
             PopupKind::Network => (tr("Netzwerk"), 320.0),
             PopupKind::Volume => (tr("Lautstärke"), 320.0),
             PopupKind::Battery => (tr("Energie"), 300.0),
@@ -1893,6 +1906,7 @@ impl Panel {
                     .collect();
                 Some(format!("{items:?}"))
             }
+            PopupKind::Updates => Some(format!("{:?}", self.updates)),
             PopupKind::Sharing | PopupKind::Layout | PopupKind::Bell | PopupKind::Clock => None,
         }
     }
@@ -2157,6 +2171,7 @@ impl Panel {
         match kind {
             PopupKind::Cast => self.fill_cast(app, content, &mut filled.cmds),
             PopupKind::Sharing => self.fill_sharing(app, content, &mut filled.cmds),
+            PopupKind::Updates => self.fill_updates(app, content, &mut filled.cmds),
             PopupKind::Network => self.fill_network(app, content, &mut filled.cmds),
             PopupKind::Volume => self.fill_volume(app, content, &mut filled),
             PopupKind::Battery => self.fill_battery(app, content, &mut filled),
@@ -2830,6 +2845,56 @@ impl Panel {
         cmds.insert(stop, Cmd::StopSharing);
     }
 
+    fn fill_updates(&self, app: &mut App, content: WidgetId, cmds: &mut HashMap<WidgetId, Cmd>) {
+        let n = self.updates.count();
+        Self::dim(
+            app,
+            content,
+            &orbit_i18n::trn!("{n} Update steht bereit:", "{n} Updates stehen bereit:", n),
+        );
+        let list = app.add_child(content, Flex::column().spacing(2.0));
+        for (project, version, packages) in &self.updates.projects {
+            let sub = orbit_i18n::trn!("{n} Paket", "{n} Pakete", *packages);
+            app.add_child(
+                list,
+                ListRow::new(RowStyle::Entry, &format!("{project} {version}"))
+                    .icon(IconRef::named("software-update-available"))
+                    .subtitle(&sub),
+            );
+        }
+        if self.updates.debian > 0 {
+            let sub = orbit_i18n::trn!("{n} Paket", "{n} Pakete", self.updates.debian);
+            app.add_child(
+                list,
+                ListRow::new(RowStyle::Entry, "Debian")
+                    .icon(IconRef::named("software-update-available"))
+                    .subtitle(&sub),
+            );
+        }
+        let row = app.add_child(content, Flex::row().main(orbit_kit::layout::MainAlign::End));
+        let open = app.add_child(
+            row,
+            Button::new(tr("Anzeigen und aktualisieren")).kind(ButtonKind::Default),
+        );
+        cmds.insert(open, Cmd::OpenUpdates);
+    }
+
+    /// What PinkPkg said an upgrade would bring.
+    pub fn set_updates(&mut self, s: &mut dyn Surfaces, pending: Pending) {
+        if pending == self.updates {
+            return;
+        }
+        self.updates = pending;
+        if self.popup_kind() == Some(PopupKind::Updates) {
+            if self.updates.count() == 0 {
+                self.close_popup(s);
+            } else {
+                self.update_popup(s);
+            }
+        }
+        self.refresh_status(s);
+    }
+
     fn fill_layout(&self, app: &mut App, content: WidgetId, cmds: &mut HashMap<WidgetId, Cmd>) {
         for (i, l) in self.settings.keyboard_layouts.iter().enumerate() {
             let row = app.add_child(
@@ -2925,6 +2990,11 @@ impl Panel {
             (Cmd::CastStop, ActionKind::Clicked) => {
                 self.backend.cast(CastCommand::Stop);
                 self.cast_event(s, CastEvent::Ended(Reason::Stopped));
+            }
+            (Cmd::OpenUpdates, ActionKind::Clicked) => {
+                self.backend
+                    .spawn(&["orbit-settings".to_owned(), "updates".to_owned()]);
+                self.close_popup(s);
             }
             (Cmd::StopSharing, ActionKind::Clicked) => {
                 self.backend

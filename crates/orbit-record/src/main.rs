@@ -112,8 +112,9 @@ fn stop(base: &BaseDirs) -> bool {
 }
 
 fn connect() -> Result<Client, String> {
-    let path = orbit_ipc::socket_path().ok_or("no compositor")?;
-    Client::connect(&path).map_err(|e| e.to_string())
+    let gone = || tr("Der Desktop antwortet nicht.").to_owned();
+    let path = orbit_ipc::socket_path().ok_or_else(gone)?;
+    Client::connect(&path).map_err(|_| gone())
 }
 
 fn ask(client: &mut Client, request: &Request) -> Result<Option<serde_json::Value>, String> {
@@ -168,7 +169,7 @@ fn choose_area() -> Result<Option<Area>, String> {
         })
         .map_err(|e| e.to_string())?;
     told.recv_timeout(CHOSEN)
-        .map_err(|_| "no area was chosen".to_owned())
+        .map_err(|_| tr("Es wurde kein Bereich gewählt.").to_owned())
 }
 
 /// What is recorded, as PipeWire is asked for it, and the area of it.
@@ -191,12 +192,14 @@ fn target(what: &What, client: &mut Client) -> Result<Target, String> {
                 .find(|w| Some(w.id) == state.focused)
                 .map(|w| w.output.clone())
                 .or_else(|| state.outputs.first().map(|o| o.name.clone()))
-                .ok_or("no screen")?;
+                .ok_or_else(|| tr("Es ist kein Bildschirm da.").to_owned())?;
             Target::Whole(Source::Screen(name))
         }
         What::Window(Some(id)) => Target::Whole(Source::Window(*id)),
         What::Window(None) => {
-            let id = state(client)?.focused.ok_or("no active window")?;
+            let id = state(client)?
+                .focused
+                .ok_or_else(|| tr("Es gibt kein aktives Fenster zum Aufnehmen.").to_owned())?;
             Target::Whole(Source::Window(id))
         }
         What::Area(Some(area)) => Target::Part(Source::Screen(area.output.clone()), area.clone()),
@@ -330,7 +333,7 @@ fn start(mut plan: Plan, base: &BaseDirs, sound: bool) -> Result<(Running, Plan)
     let dir = directory(base);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let time = local_now();
-    let mut last = "no video encoder is installed".to_owned();
+    let mut last = None;
     for video in VIDEO.into_iter().filter(|v| installed(v)) {
         plan.video = video;
         plan.sound_encoder = if !sound {
@@ -346,11 +349,17 @@ fn start(mut plan: Plan, base: &BaseDirs, sound: bool) -> Result<(Running, Plan)
             Err(e) => {
                 tracing::warn!(encoder = video, error = %e, "this encoder does not work here");
                 let _ = std::fs::remove_file(&plan.file);
-                last = e;
+                last = Some(e);
             }
         }
     }
-    Err(last)
+    Err(match last {
+        Some(reason) => orbit_i18n::tr!(
+            "Kein Kodierer für Videos hat auf diesem Rechner funktioniert ({reason}).",
+            reason = reason
+        ),
+        None => tr("Auf diesem Rechner ist kein Kodierer für Videos installiert.").to_owned(),
+    })
 }
 
 /// Starts the default application for a file of type `mime` with `path`.
@@ -483,10 +492,10 @@ fn record(recording: &Recording, base: &BaseDirs) -> Result<ExitCode, String> {
             let screen = screens
                 .iter()
                 .find(|o| o.name == area.output)
-                .ok_or("the screen is gone")?;
+                .ok_or_else(|| tr("Der Bildschirm ist nicht mehr da.").to_owned())?;
             Some(
                 crop(area, (screen.width, screen.height), stream)
-                    .ok_or("nothing of the area is on the screen")?,
+                    .ok_or_else(|| tr("Der Bereich liegt nicht auf dem Bildschirm.").to_owned())?,
             )
         }
         None => None,
@@ -544,7 +553,13 @@ fn record(recording: &Recording, base: &BaseDirs) -> Result<ExitCode, String> {
         if size == 0 {
             let _ = std::fs::remove_file(&plan.file);
         }
-        return Err(failed.unwrap_or_else(|| "the file could not be finished".into()));
+        return Err(match failed {
+            Some(reason) => orbit_i18n::tr!(
+                "Das Video ließ sich nicht fertigstellen ({reason}).",
+                reason = reason
+            ),
+            None => tr("Das Video ließ sich nicht fertigstellen.").to_owned(),
+        });
     }
     if let Some(e) = failed {
         // A stream that was taken away (the sign in the bar, a window that

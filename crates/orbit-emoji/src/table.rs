@@ -7,7 +7,9 @@
 //! then both in English; words are divided by `|`.
 //!
 //! `data/emoji.tsv` holds the emoji in the order of Unicode and is made by
-//! `xtask-assets emoji` from `emoji-test.txt` and the annotations of CLDR.
+//! `xtask-assets emoji` from `emoji-test.txt` and the annotations of CLDR
+//! (Unicode License v3; the file says so in its first lines, which begin
+//! with `#` and are no entries).
 //! `data/signs.tsv` holds the special characters and is written by hand.
 
 use std::sync::OnceLock;
@@ -196,7 +198,10 @@ mod tests {
 
     #[test]
     fn every_line_of_the_tables_is_a_sign_and_every_group_has_some() {
-        let lines = EMOJI.lines().count() + SIGNS.lines().count();
+        // Lines with `#` carry the notice of where the data comes from.
+        let entries = |text: &str| text.lines().filter(|l| !l.starts_with('#')).count();
+        let lines = entries(EMOJI) + entries(SIGNS);
+        assert!(EMOJI.starts_with("# Made from emoji-test.txt"));
         assert_eq!(all().len(), lines);
         for (i, group) in GROUPS.iter().enumerate() {
             let count = all().iter().filter(|s| usize::from(s.group) == i).count();

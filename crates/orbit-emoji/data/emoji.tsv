@@ -1,3 +1,7 @@
+# Made from emoji-test.txt (Unicode Emoji 16.0) and the annotations of CLDR 47,
+# cut down to sign, group, names and words. Copyright © 1991-2025 Unicode, Inc.
+# Unicode License v3, https://www.unicode.org/license.txt; its text is in
+# THIRD-PARTY-LICENSES.
 0	😀		grinsendes Gesicht	froh|fröhlich|Gesicht|grinsen|haha|lachen|lol|lustig|Smiley	grinning face	cheerful|cheery|face|grin|grinning|happy|laugh|nice|smile|smiling|teeth
 0	😃		grinsendes Gesicht mit großen Augen	Augen|fröhlich|Gesicht|glücklich|grinsen|große|lächeln|lachen|lol|lustig|Mund|offen|Smiley	grinning face with big eyes	awesome|big|eyes|face|grin|grinning|happy|mouth|open|smile|smiling|teeth|yay
 0	😄		grinsendes Gesicht mit lachenden Augen	Augen|fröhlich|geschlossen|Gesicht|glücklich|grinsen|lächeln|lachen|lol|lustig|Mund|offen|Smiley|witzig	grinning face with smiling eyes	eye|eyes|face|grin|grinning|happy|laugh|lol|mouth|open|smile|smiling

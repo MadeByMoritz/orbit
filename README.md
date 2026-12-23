@@ -9,7 +9,7 @@
 
 Orbit ist die Desktopumgebung von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Vom Anmeldebildschirm über den Wayland-Compositor bis zur Leiste und den Systemprogrammen sind die Komponenten in Rust geschrieben. Orbit Kit liefert die gemeinsamen Bedienelemente für den Desktop und weitere Anwendungen.
 
-[Version 1.4.0 herunterladen](https://github.com/MadeByMoritz/orbit/releases/tag/v1.4.0) · [Installation und Paketbau](docs/PACKAGING.md) · [Orbit Kit für eigene Programme](docs/THIRD-PARTY.md)
+[Version 1.4.1 herunterladen](https://github.com/MadeByMoritz/orbit/releases/tag/v1.4.1) · [Installation und Paketbau](docs/PACKAGING.md) · [Orbit Kit für eigene Programme](docs/THIRD-PARTY.md)
 
 ## Den Desktop einrichten
 
@@ -20,7 +20,7 @@ Orbit ist die Desktopumgebung von [PinkStarOS](https://github.com/MadeByMoritz/P
 
 ## Debian 13 für amd64
 
-Das [Release](https://github.com/MadeByMoritz/orbit/releases/tag/v1.4.0) enthält die einzelnen Debian-Pakete, das Gesamtarchiv und SHA256SUMS. Das Metapaket `orbit-desktop` verbindet die Komponenten. Für ein Upgrade die Pakete desselben Releases verwenden und vor der Installation die geplanten Änderungen an Desktop und Anmeldung prüfen.
+Das [Release](https://github.com/MadeByMoritz/orbit/releases/tag/v1.4.1) enthält die einzelnen Debian-Pakete, das Gesamtarchiv und SHA256SUMS. Das Metapaket `orbit-desktop` verbindet die Komponenten. Für ein Upgrade die Pakete desselben Releases verwenden und vor der Installation die geplanten Änderungen an Desktop und Anmeldung prüfen.
 
 Die persönlichen Einstellungen liegen standardmäßig in `~/.config/pinkstaros`. Eine Sicherung dieses Verzeichnisses vor einem Distributionswechsel erleichtert die Wiederherstellung.
 

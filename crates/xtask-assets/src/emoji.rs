@@ -22,6 +22,14 @@ const LIGHT: u32 = 0x1F3FB;
 /// The sign that asks for the coloured form; CLDR names emoji without it.
 const COLOURED: char = '\u{FE0F}';
 
+/// First lines of the table; lines with `#` are no entries.
+const NOTICE: &str = "\
+# Made from emoji-test.txt (Unicode Emoji 16.0) and the annotations of CLDR 47,
+# cut down to sign, group, names and words. Copyright © 1991-2025 Unicode, Inc.
+# Unicode License v3, https://www.unicode.org/license.txt; its text is in
+# THIRD-PARTY-LICENSES.
+";
+
 /// Name and words of one emoji in one language.
 #[derive(Default, Clone)]
 struct Words {
@@ -142,7 +150,8 @@ fn pack(test: &str, german: &[&str], english: &[&str]) -> Result<String> {
     for text in english {
         annotations(text, &mut en);
     }
-    let mut out = String::new();
+    // The notice the Unicode License asks for in a file made from its data.
+    let mut out = String::from(NOTICE);
     for entry in &entries {
         let plain: String = entry.emoji.chars().filter(|c| *c != COLOURED).collect();
         let english = en.get(&plain).cloned().unwrap_or_default();
@@ -200,7 +209,8 @@ pub fn build(root: &Path, from: &Path) -> Result<()> {
         std::fs::create_dir_all(dir).context(|| format!("creating {}", dir.display()))?;
     }
     std::fs::write(&out, &table).context(|| format!("writing {}", out.display()))?;
-    println!("{}: {} emoji", out.display(), table.lines().count());
+    let count = table.lines().filter(|l| !l.starts_with('#')).count();
+    println!("{}: {count} emoji", out.display());
     Ok(())
 }
 
@@ -233,7 +243,12 @@ mod tests {
     #[test]
     fn the_table_has_a_line_for_each_whole_emoji_with_its_names() {
         let table = pack(TEST, &[GERMAN], &[]).unwrap_or_else(|e| panic!("{e}"));
-        let lines: Vec<Vec<&str>> = table.lines().map(|l| l.split('\t').collect()).collect();
+        assert!(table.starts_with("# Made from emoji-test.txt"));
+        let lines: Vec<Vec<&str>> = table
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .map(|l| l.split('\t').collect())
+            .collect();
         assert_eq!(lines.len(), 4);
         assert_eq!(lines[3][3..5], ["Flagge: Sark", "Flagge"]);
         assert_eq!(

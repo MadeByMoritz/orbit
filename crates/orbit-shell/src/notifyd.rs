@@ -96,6 +96,17 @@ fn image_data(img: &orbit_system::notifications::ImageData) -> Option<IconRef> {
     if img.bits_per_sample != 8 || !(channels == 3 || channels == 4) {
         return None;
     }
+    // The sender only claims a size. Room is made for what really came:
+    // 100000 x 100000 pixels with three bytes of data asked for 40 GB and
+    // ended the service.
+    let row = (w as usize).checked_mul(channels)?;
+    let needed = (h as usize)
+        .checked_sub(1)?
+        .checked_mul(stride)?
+        .checked_add(row)?;
+    if w == 0 || stride < row || needed > img.data.len() {
+        return None;
+    }
     let mut rgba = Vec::with_capacity(w as usize * h as usize * 4);
     for y in 0..h as usize {
         let row = img
@@ -535,6 +546,33 @@ impl Notifyd {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn picture(width: i32, height: i32, rowstride: i32, data: &[u8]) -> Option<IconRef> {
+        image_data(&orbit_system::notifications::ImageData {
+            width,
+            height,
+            rowstride,
+            has_alpha: true,
+            bits_per_sample: 8,
+            channels: 4,
+            data: data.into(),
+        })
+    }
+
+    #[test]
+    fn a_picture_is_only_as_large_as_its_data() {
+        // Two pixels in one row, and the same with padding after the row.
+        assert!(picture(2, 1, 8, &[255; 8]).is_some());
+        assert!(picture(1, 2, 8, &[255; 12]).is_some());
+        // Claimed sizes the data does not cover: no picture, and no room
+        // made for one. The first asked for 40 GB.
+        assert!(picture(100_000, 100_000, 400_000, &[1, 2, 3]).is_none());
+        assert!(picture(i32::MAX, i32::MAX, i32::MAX, &[0; 16]).is_none());
+        assert!(picture(2, 2, 8, &[255; 15]).is_none());
+        assert!(picture(2, 1, 4, &[255; 8]).is_none());
+        assert!(picture(0, 0, 0, &[]).is_none());
+        assert!(picture(-1, -1, -4, &[]).is_none());
+    }
+
     #[test]
     fn cards_and_osd_follow_panel_zoom_on_unscaled_output() {
         let mut d = Notifyd::new(

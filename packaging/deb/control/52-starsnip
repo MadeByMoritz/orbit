@@ -1,4 +1,4 @@
-# requires: bin:starsnip
+# requires: bin:starsnip bin:orbit-record
 # optional: packaging/starsnip/*.desktop usr/share/applications/
 Package: orbit-starsnip
 Architecture: any
@@ -6,10 +6,17 @@ Depends:
  ${misc:Depends},
  ${shlibs:Depends},
  orbit-compositor (= ${binary:Version}),
+ gstreamer1.0-pipewire,
+ gstreamer1.0-plugins-bad,
+ gstreamer1.0-plugins-base,
+ gstreamer1.0-plugins-good,
+ pipewire,
 Recommends:
  orbit-viewer,
  orbit-files,
  orbit-portal,
-Description: screenshot tool of the Orbit desktop
+Description: screenshots and screen recordings of the Orbit desktop
  Starsnip takes a picture of an area, a window or the screen, with a
- delay if wanted, and shows the result to copy, save or delete.
+ delay if wanted, and shows the result to copy, save or delete. As a
+ video the same is recorded by orbit-record, with the sound of the
+ computer and the microphone if wanted.

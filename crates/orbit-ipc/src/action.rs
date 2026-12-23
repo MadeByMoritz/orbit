@@ -244,6 +244,9 @@ pub enum Action {
     ScreenshotWindow,
     /// Choose an area with the mouse, then take its screenshot.
     ScreenshotArea,
+    /// Choose an area with the mouse and tell it (`Event::AreaChosen`)
+    /// without a picture, for programs that record it.
+    SelectArea,
     /// Send a custom event to IPC subscribers.
     Emit(String),
     ReloadConfig,
@@ -425,6 +428,7 @@ impl FromStr for Action {
             "screenshot" => no_arg(Action::Screenshot),
             "screenshot-window" => no_arg(Action::ScreenshotWindow),
             "screenshot-area" => no_arg(Action::ScreenshotArea),
+            "select-area" => no_arg(Action::SelectArea),
             "toggle-tiling" => no_arg(Action::ToggleTiling),
             "opacity" => match rest {
                 "up" => Ok(Action::Opacity(true)),
@@ -533,6 +537,7 @@ impl fmt::Display for Action {
             Action::Screenshot => f.write_str("screenshot"),
             Action::ScreenshotWindow => f.write_str("screenshot-window"),
             Action::ScreenshotArea => f.write_str("screenshot-area"),
+            Action::SelectArea => f.write_str("select-area"),
             Action::ToggleTiling => f.write_str("toggle-tiling"),
             Action::Opacity(up) => f.write_str(if *up { "opacity up" } else { "opacity down" }),
             Action::FocusOutput(d) => write!(f, "focus-output {}", d.name()),
@@ -651,6 +656,7 @@ mod tests {
             Action::Screenshot,
             Action::ScreenshotWindow,
             Action::ScreenshotArea,
+            Action::SelectArea,
             Action::Lock,
             Action::Logout,
             Action::ScreenOff,

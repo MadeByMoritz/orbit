@@ -1,0 +1,30 @@
+[package]
+name = "orbit-record"
+description = "Records a screen, a window or an area of the PinkStarOS desktop as a video, with sound if wanted"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orbit-cli = { path = "../orbit-cli" }
+orbit-i18n = { path = "../orbit-i18n" }
+orbit-ipc = { path = "../orbit-ipc" }
+orbit-notes = { path = "../orbit-notes" }
+orbit-screencast = { path = "../orbit-screencast" }
+orbit-settings = { path = "../orbit-settings" }
+orbit-xdg = { path = "../orbit-xdg" }
+gstreamer = "=0.25.4"
+libc = "=0.2.191"
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+[lints]
+workspace = true

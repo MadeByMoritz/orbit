@@ -1,15 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Starsnip
-GenericName=Screenshot
-GenericName[de]=Bildschirmfoto
-Comment=Take a picture of an area, a window or the screen
-Comment[de]=Einen Bereich, ein Fenster oder den Bildschirm aufnehmen
+GenericName=Screenshot and Screen Recording
+GenericName[de]=Bildschirmfoto und Bildschirmvideo
+Comment=Take a picture or record a video of an area, a window or the screen
+Comment[de]=Einen Bereich, ein Fenster oder den Bildschirm als Bild oder Video aufnehmen
 Exec=starsnip
 Icon=accessories-screenshot
 Categories=Utility;Graphics;
-Keywords=screenshot;snip;capture;print;
-Keywords[de]=Bildschirmfoto;Screenshot;Aufnahme;Ausschnitt;Drucken;
+Keywords=screenshot;snip;capture;print;record;recording;video;screencast;
+Keywords[de]=Bildschirmfoto;Screenshot;Aufnahme;Ausschnitt;Drucken;Video;Bildschirmvideo;Bildschirmaufnahme;aufnehmen;
 Actions=area;window;screen;
 
 [Desktop Action area]

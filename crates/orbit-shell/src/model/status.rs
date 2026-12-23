@@ -338,7 +338,7 @@ pub fn sharing(count: usize) -> Option<Indicator> {
     (count > 0).then(|| {
         Indicator::new(
             "screen-shared",
-            tr("Der Bildschirm wird geteilt. Anklicken zeigt, was, und beendet es."),
+            tr("Der Bildschirm wird geteilt oder aufgenommen. Anklicken zeigt, was, und beendet es."),
         )
     })
 }

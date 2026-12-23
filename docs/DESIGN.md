@@ -297,6 +297,7 @@ Compositor.
 | Druck | Bildschirmfoto nach `~/Pictures/Screenshots` |
 | Super+V | Verlauf der Zwischenablage (`orbit-clipboard`) |
 | Super+Punkt | Emoji und Sonderzeichen suchen und eintippen (`orbit-emoji`) |
+| Super+Umschalt+R | Bildschirm als Video aufnehmen; noch einmal beendet die Aufnahme (`orbit-record --toggle`) |
 | Strg+Alt+F1 bis F12 | Konsole wechseln (fest, nicht belegbar) |
 
 Alle Belegungen stehen in `compositor.toml` und lassen sich dort ändern.

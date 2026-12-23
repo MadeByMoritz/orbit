@@ -1588,3 +1588,4 @@
 "Im Terminal macht dasselbe: sudo pinkpkg update &&&& sudo pinkpkg upgrade" = "In a terminal the same is done by: sudo pinkpkg update &&&& sudo pinkpkg upgrade"
 "Update abgeschlossen." = "Update finished."
 "Emoji und Zeichen einfügen" = "Insert emoji and characters"
+"Bildschirm als Video aufnehmen, beenden" = "Record the screen as a video, end it"

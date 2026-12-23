@@ -47,6 +47,66 @@ impl Mode {
     }
 }
 
+/// Sound of a video as offered in the window: what the computer plays,
+/// and the microphone.
+pub const SOUNDS: [(bool, bool); 4] = [(false, false), (true, false), (false, true), (true, true)];
+
+/// The program that records videos; it finishes the file and tells where
+/// it is when it is stopped.
+pub const RECORDER: &str = "orbit-record";
+
+/// The arguments with which the recorder takes `mode` with sound number
+/// `sound` of [`SOUNDS`]. The area is chosen there, the window is the
+/// active one, the screen the one it is on.
+pub fn recorder_args(mode: Mode, sound: usize) -> Vec<&'static str> {
+    let mut args = vec![match mode {
+        Mode::Area => "--area",
+        Mode::Window => "--window",
+        Mode::Screen => "--screen",
+    }];
+    let (played, spoken) = SOUNDS.get(sound).copied().unwrap_or_default();
+    if played {
+        args.push("--sound");
+    }
+    if spoken {
+        args.push("--microphone");
+    }
+    args
+}
+
+/// Whether a video is being recorded right now.
+pub fn recording() -> bool {
+    std::process::Command::new(RECORDER)
+        .arg("--status")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// Ends the recording that runs; whether there was one.
+pub fn stop_recording() -> bool {
+    std::process::Command::new(RECORDER)
+        .arg("--stop")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// Starts the recorder, which lives on after Starsnip.
+pub fn start_recording(mode: Mode, sound: usize) -> std::io::Result<()> {
+    std::process::Command::new(RECORDER)
+        .args(recorder_args(mode, sound))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(drop)
+}
+
 /// What the command line asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Args {
@@ -228,6 +288,19 @@ mod tests {
         ] {
             assert!(Args::parse(bad).is_err(), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn the_recorder_is_told_what_and_with_which_sound() {
+        assert_eq!(recorder_args(Mode::Screen, 0), ["--screen"]);
+        assert_eq!(recorder_args(Mode::Area, 1), ["--area", "--sound"]);
+        assert_eq!(recorder_args(Mode::Window, 2), ["--window", "--microphone"]);
+        assert_eq!(
+            recorder_args(Mode::Screen, 3),
+            ["--screen", "--sound", "--microphone"]
+        );
+        // A choice there is not means no sound.
+        assert_eq!(recorder_args(Mode::Screen, 9), ["--screen"]);
     }
 
     #[test]

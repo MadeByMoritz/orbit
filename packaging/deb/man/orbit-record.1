@@ -1,0 +1,57 @@
+.\" SPDX-License-Identifier: LicenseRef-MOL-1.0
+.TH ORBIT-RECORD 1 2026-12-23 "PinkStarOS" "PinkStarOS desktop"
+.SH NAME
+orbit-record \- records the screen of the PinkStarOS desktop as a video
+.SH SYNOPSIS
+.B orbit-record
+.RB [ \-\-screen
+.RI [ name ]
+|
+.B \-\-window
+.RI [ id ]
+|
+.B \-\-area
+.RI [ name : x , y , w x h ]]
+.RB [ \-\-sound ]
+.RB [ \-\-microphone ]
+.RB [ \-\-no\-pointer ]
+.br
+.B orbit-record \-\-toggle
+.RI [ ... ]
+.br
+.B orbit-record \-\-stop
+|
+.B \-\-status
+.SH DESCRIPTION
+Records a screen, a window or an area of a screen until it is told to end, and
+writes an MP4 video (H.264 with AAC) into the folder for screen recordings
+below the video directory. Without a name the screen of the active window is
+taken, without a number the active window, and without coordinates the area is
+chosen with the mouse.
+.PP
+The recording ends with
+.BR "orbit-record \-\-stop" ,
+with Super+Shift+R, with the sign for sharing in the bar, when the recorded
+window closes, or on SIGINT and SIGTERM. A notification then names the file and
+offers to play it or to show its folder.
+.SH OPTIONS
+.TP
+.B \-\-sound
+Record what the computer plays.
+.TP
+.B \-\-microphone
+Record the microphone.
+.TP
+.B \-\-no\-pointer
+Leave the pointer out of the picture.
+.TP
+.B \-\-toggle
+End the recording that runs; if none runs, start one.
+.TP
+.B \-\-stop
+End the recording that runs.
+.TP
+.B \-\-status
+Print the file of the running recording. The exit status is 1 if none runs.
+.SH SEE ALSO
+.BR starsnip (1)

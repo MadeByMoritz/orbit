@@ -1317,6 +1317,7 @@ impl Comp {
             Action::Screenshot => self.screenshot_screen(),
             Action::ScreenshotWindow => self.screenshot_window(),
             Action::ScreenshotArea => self.screenshot_area(),
+            Action::SelectArea => self.select_area(),
             Action::Emit(name) => {
                 self.ipc_broadcast(Event::Custom { name: name.clone() });
                 Ok(())

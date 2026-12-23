@@ -138,6 +138,8 @@ pub struct Selection {
     /// Where the left button went down, global logical.
     pub anchor: Option<(f64, f64)>,
     pub pointer: (f64, f64),
+    /// A picture of the area is taken; otherwise the area is only told.
+    pub picture: bool,
 }
 
 impl Selection {
@@ -284,6 +286,15 @@ impl Comp {
 
     /// `Shift+Print`: start choosing an area.
     pub fn screenshot_area(&mut self) -> Result<(), String> {
+        self.choose_area(true)
+    }
+
+    /// `select-area`: the same choice, but the area is told, not taken.
+    pub fn select_area(&mut self) -> Result<(), String> {
+        self.choose_area(false)
+    }
+
+    fn choose_area(&mut self, picture: bool) -> Result<(), String> {
         let pos = self.pointer_location();
         let output = self
             .space
@@ -297,6 +308,7 @@ impl Comp {
             output: output.name(),
             anchor: None,
             pointer: (pos.x, pos.y),
+            picture,
         });
         self.set_cursor_icon(Some(CursorIcon::Crosshair));
         crate::backend::queue_redraw(self, &output);
@@ -359,6 +371,27 @@ impl Comp {
             return;
         }
         self.end_selection();
+        if !sel.picture {
+            // On its screen, as far as it lies on it.
+            let told = self
+                .output_by_name(&sel.output)
+                .and_then(|o| self.output_rect(&o))
+                .and_then(|geo| {
+                    let x0 = rect.x.max(geo.x);
+                    let y0 = rect.y.max(geo.y);
+                    let x1 = (rect.x + rect.w).min(geo.x + geo.w);
+                    let y1 = (rect.y + rect.h).min(geo.y + geo.h);
+                    (x1 > x0 && y1 > y0).then(|| Event::AreaChosen {
+                        output: sel.output.clone(),
+                        x: x0 - geo.x,
+                        y: y0 - geo.y,
+                        width: x1 - x0,
+                        height: y1 - y0,
+                    })
+                });
+            self.ipc_broadcast(told.unwrap_or(Event::ScreenshotCancelled));
+            return;
+        }
         if let Err(e) = self.capture_area(&sel.output, rect) {
             warn!("screenshot failed: {e}");
             self.ipc_broadcast(Event::ScreenshotCancelled);

@@ -250,6 +250,34 @@ Aufruf: `starsnip [--area | --window | --screen] [--delay <s>]`. Mit einem
 der drei Schalter beginnt die Aufnahme ohne Startfenster; die Desktop-Datei
 bietet sie als Aktionen an. `--delay` nimmt 0 bis 60 Sekunden.
 
+Videos: Im Startfenster steht „Aufnehmen als“ auf Bild oder Video, für ein
+Video dazu der Ton (ohne, Ton des Rechners, Mikrofon, beides). Starsnip
+schließt sein Fenster, wartet die Verzögerung ab, startet `orbit-record` und
+endet; die Aufnahme läuft dort weiter.
+
+`orbit-record` holt das Bild über `orbit-screencast` aus PipeWire und
+kodiert mit GStreamer nach `<Videos>/Bildschirmaufnahmen/Bildschirmaufnahme_<Datum>_<Zeit>.mp4`:
+H.264 über die Grafikkarte (VA-API), sonst OpenH264, mit AAC; ohne
+H.264-Kodierer WebM mit VP8 und Opus. Ein Kodierer, der in den ersten
+2,5 Sekunden einen Fehler meldet, wird durch den nächsten ersetzt. Bild
+und Ton laufen nach der Systemuhr; den Rechnerton liefert der Monitor der
+Standardausgabe, zwei Tonquellen mischt `audiomixer force-live=true`
+(ohne das endet die Datei nie, wenn Bild und zwei Töne zusammenkommen).
+
+- Was: `--screen [NAME]` (ohne Namen der Bildschirm des aktiven Fensters),
+  `--window [ID]` (ohne Nummer das aktive), `--area [NAME:X,Y,BxH]` (ohne
+  Angabe wird der Bereich mit der Maus gewählt: Aktion `select-area` des
+  Compositors, Ereignis `AreaChosen`).
+- Ende: `orbit-record --stop`, Super+Umschalt+R (`--toggle`), das Zeichen
+  für das Teilen in der Leiste, das Schließen des aufgenommenen Fensters
+  oder ein Signal. Danach wird die Datei abgeschlossen (höchstens
+  12 Sekunden Geduld, nichts wartet unbegrenzt) und eine Benachrichtigung
+  bietet Abspielen, Ordner zeigen und, mit StarSync, „Ans Telefon“ an.
+- Während der Aufnahme bleiben die Bildschirme an (`Request::Present`), die
+  Leiste zeigt das Zeichen für das Teilen. `$XDG_RUNTIME_DIR/orbit-record.lock`
+  ist gesperrt, solange aufgenommen wird, und nennt Prozess und Datei
+  (`orbit-record --status`).
+
 Der Ton „Auslöser“ kommt nicht von Starsnip, sondern von `orbit-notifyd`
 bei jedem gespeicherten Bildschirmfoto (Einstellungen › Ton › Systemtöne).
 

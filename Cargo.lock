@@ -2214,6 +2214,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbit-record"
+version = "1.3.1"
+dependencies = [
+ "gstreamer",
+ "libc",
+ "orbit-cli",
+ "orbit-i18n",
+ "orbit-ipc",
+ "orbit-notes",
+ "orbit-screencast",
+ "orbit-settings",
+ "orbit-xdg",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "orbit-screencast"
 version = "1.3.1"
 dependencies = [

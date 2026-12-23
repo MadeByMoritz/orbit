@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
 //! The two windows of Starsnip: one to choose what is taken, one that
 //! shows the picture. While the picture is taken there is none, so that
-//! Starsnip is never in it.
+//! Starsnip is never in it. A video is recorded by `orbit-record`, which
+//! Starsnip starts and then leaves to it.
 
 use orbit_files::trash::Trash;
 use orbit_i18n::{mark, tr, trn};
@@ -48,6 +49,14 @@ enum Event {
     Loaded(PathBuf, Option<Pixmap>),
     Command(&'static str),
     Delay(usize),
+    /// Picture (0) or video (1).
+    Kind(usize),
+    /// Which of [`starsnip::SOUNDS`] a video gets.
+    Sound(usize),
+    /// Whether a video is being recorded, looked up or after ending it.
+    Recording(bool),
+    /// The recorder was started, or could not be.
+    Started(Result<(), String>),
     /// The folder for a copy.
     Folder(Option<PathBuf>),
     Copy(Result<PathBuf, String>),
@@ -60,6 +69,19 @@ enum Event {
 struct Start {
     buttons: [WidgetId; 3],
     delay: WidgetId,
+    kind: WidgetId,
+    sound: WidgetId,
+    /// The button that ends a recording, while one runs.
+    stop: Option<WidgetId>,
+}
+
+/// What the window to choose in shows.
+struct Choices<'a> {
+    delay: usize,
+    video: bool,
+    sound: usize,
+    recording: bool,
+    message: Option<&'a str>,
 }
 
 struct Shown {
@@ -69,7 +91,8 @@ struct Shown {
 }
 
 enum View {
-    Start,
+    /// With the choice of the sound, which only a video has.
+    Start(WidgetId),
     Shown(Shown),
 }
 
@@ -105,6 +128,12 @@ struct Snip {
     delay: Duration,
     /// Index into [`DELAYS`], if the delay is one of them.
     delay_choice: usize,
+    /// A video is recorded instead of a picture taken.
+    video: bool,
+    /// Index into [`starsnip::SOUNDS`].
+    sound: usize,
+    /// A video is being recorded right now.
+    recording: bool,
     /// What we asked the compositor for and still wait for.
     waiting: Option<Mode>,
     timer: Option<SourceId>,
@@ -130,6 +159,9 @@ pub fn install(rt: &mut Runtime, args: Args) -> Result<(), Error> {
         window: None,
         delay: Duration::from_secs(args.delay),
         delay_choice: DELAYS.iter().position(|d| *d == args.delay).unwrap_or(0),
+        video: false,
+        sound: 0,
+        recording: false,
         waiting: None,
         timer: None,
         shot: None,
@@ -137,6 +169,11 @@ pub fn install(rt: &mut Runtime, args: Args) -> Result<(), Error> {
         message: None,
     };
     follow_compositor(tx.clone());
+    // A recording that runs is ended from here too.
+    let asked = tx.clone();
+    let _ = rt.spawn(starsnip::recording, move |_, recording| {
+        asked.send(Event::Recording(recording));
+    });
     match args.mode {
         Some(mode) => snip.begin(rt, mode),
         None => snip.show_start(rt)?,
@@ -209,7 +246,7 @@ fn shortcuts() -> Shortcuts {
     s.key(Keysym::DELETE, Modifiers::NONE, "delete")
 }
 
-fn build_start(app: &mut App, choice: usize, message: Option<&str>) -> Start {
+fn build_start(app: &mut App, choices: &Choices<'_>) -> Start {
     let gap = app.theme().metrics.spacing;
     let root = app.add(Shortcuts::new().key(Keysym::ESCAPE, Modifiers::NONE, "close"));
     let col = app.add_child(
@@ -245,7 +282,41 @@ fn build_start(app: &mut App, choice: usize, message: Option<&str>) -> Start {
             s => trn!("{n} Sekunde", "{n} Sekunden", *s),
         })
         .collect();
-    let delay = app.add_child(row, ComboBox::new(&items).selected(choice).width(176.));
+    let delay = app.add_child(
+        row,
+        ComboBox::new(&items).selected(choices.delay).width(176.),
+    );
+    let row = app.add_child(col, Flex::row().spacing(gap).cross(CrossAlign::Center));
+    let label = app.add_child(row, Label::new(tr("&Aufnehmen als")));
+    app.update_props(label, |p| p.flex = 1.);
+    let kinds = [tr("Bild").to_owned(), tr("Video").to_owned()];
+    let kind = app.add_child(
+        row,
+        ComboBox::new(&kinds)
+            .selected(usize::from(choices.video))
+            .width(176.),
+    );
+    let row = app.add_child(col, Flex::row().spacing(gap).cross(CrossAlign::Center));
+    let label = app.add_child(row, Label::new(tr("&Ton im Video")));
+    app.update_props(label, |p| p.flex = 1.);
+    let sounds = [
+        tr("Ohne Ton").to_owned(),
+        tr("Ton des Rechners").to_owned(),
+        tr("Mikrofon").to_owned(),
+        tr("Rechner und Mikrofon").to_owned(),
+    ];
+    let sound = app.add_child(
+        row,
+        ComboBox::new(&sounds).selected(choices.sound).width(176.),
+    );
+    app.update_props(sound, |p| p.disabled = !choices.video);
+    let mut stop = None;
+    if choices.recording {
+        let row = app.add_child(col, Flex::row().spacing(gap).cross(CrossAlign::Center));
+        let label = app.add_child(row, Label::new(tr("Gerade wird ein Video aufgenommen.")));
+        app.update_props(label, |p| p.flex = 1.);
+        stop = Some(app.add_child(row, Button::new(tr("Aufnahme b&eenden"))));
+    }
     app.add_child(
         col,
         Label::paragraph(tr(
@@ -260,11 +331,24 @@ fn build_start(app: &mut App, choice: usize, message: Option<&str>) -> Start {
         ))
         .style(LabelStyle::Dim),
     );
-    if let Some(text) = message {
+    app.add_child(
+        col,
+        Label::paragraph(tr(
+            "Ein Video läuft, bis es beendet wird: mit Super+Umschalt+R, mit dem Zeichen für das Teilen in der Leiste oder hier.",
+        ))
+        .style(LabelStyle::Dim),
+    );
+    if let Some(text) = choices.message {
         app.add_child(col, Label::paragraph(text));
     }
     app.set_root(root);
-    Start { buttons, delay }
+    Start {
+        buttons,
+        delay,
+        kind,
+        sound,
+        stop,
+    }
 }
 
 fn build_shown(app: &mut App) -> Shown {
@@ -316,18 +400,30 @@ impl Snip {
         self.close_window(rt);
         self.shot = None;
         self.busy = false;
-        let mut desc = WindowDesc::toplevel("Starsnip", APP_ID, Size::new(440., 264.));
-        desc.min_size = Some(Size::new(360., 248.));
+        let height = if self.recording { 384. } else { 344. };
+        let mut desc = WindowDesc::toplevel("Starsnip", APP_ID, Size::new(460., height));
+        desc.min_size = Some(Size::new(380., height - 16.));
         let mut built = None;
-        let (choice, message) = (self.delay_choice, self.message.take());
+        let message = self.message.take();
+        let choices = Choices {
+            delay: self.delay_choice,
+            video: self.video,
+            sound: self.sound,
+            recording: self.recording,
+            message: message.as_deref(),
+        };
         let win = rt.open_window(desc, |app| {
-            built = Some(build_start(app, choice, message.as_deref()));
+            built = Some(build_start(app, &choices));
         })?;
         let start = built.ok_or(Error::Missing("widget tree"))?;
         let (buttons, delay) = (start.buttons, start.delay);
+        let (kind, sound, stop) = (start.kind, start.sound, start.stop);
         self.wire(rt, win);
         let tx = self.tx.clone();
         rt.on_action(win, move |_, a: Action| match a.kind {
+            ActionKind::Clicked if Some(a.source) == stop => {
+                tx.send(Event::Command("stop-recording"));
+            }
             ActionKind::Clicked => {
                 let mode = buttons.iter().position(|b| *b == a.source);
                 if let Some(command) = mode.map(|i| ["area", "window", "screen"][i]) {
@@ -337,12 +433,18 @@ impl Snip {
             ActionKind::Selected(Some(i)) if a.source == delay => {
                 tx.send(Event::Delay(i));
             }
+            ActionKind::Selected(Some(i)) if a.source == kind => {
+                tx.send(Event::Kind(i));
+            }
+            ActionKind::Selected(Some(i)) if a.source == sound => {
+                tx.send(Event::Sound(i));
+            }
             ActionKind::Menu(c) if c == "close" => {
                 tx.send(Event::Closed);
             }
             _ => {}
         });
-        self.window = Some((win, View::Start));
+        self.window = Some((win, View::Start(sound)));
         Ok(())
     }
 
@@ -461,8 +563,44 @@ impl Snip {
         match event {
             Event::Shoot => {
                 self.timer = None;
-                if let Some(mode) = self.waiting {
-                    self.job(rt, move || Event::Asked(ask(mode)));
+                match self.waiting {
+                    Some(mode) if self.video => {
+                        self.waiting = None;
+                        let sound = self.sound;
+                        self.job(rt, move || {
+                            Event::Started(
+                                starsnip::start_recording(mode, sound).map_err(|e| e.to_string()),
+                            )
+                        });
+                    }
+                    Some(mode) => self.job(rt, move || Event::Asked(ask(mode))),
+                    None => {}
+                }
+            }
+            // The recorder goes on alone and tells when the video is done.
+            Event::Started(Ok(())) => rt.quit(),
+            Event::Started(Err(e)) => {
+                tracing::warn!(error = %e, "no recorder");
+                self.fail(rt, tr("Das Video konnte nicht aufgenommen werden."));
+            }
+            Event::Kind(i) => {
+                self.video = i == 1;
+                if let Some((win, View::Start(sound))) = &self.window {
+                    if let Some(app) = rt.ui(*win) {
+                        app.update_props(*sound, |p| p.disabled = !self.video);
+                    }
+                }
+            }
+            Event::Sound(i) => self.sound = i.min(starsnip::SOUNDS.len() - 1),
+            Event::Recording(recording) => {
+                if recording != self.recording {
+                    self.recording = recording;
+                    // The window to choose in says so; others are left alone.
+                    if matches!(self.window, Some((_, View::Start(_))))
+                        && self.show_start(rt).is_err()
+                    {
+                        rt.quit();
+                    }
                 }
             }
             Event::Asked(Ok(())) => {}
@@ -553,7 +691,7 @@ impl Snip {
             }
             Event::Language => {
                 let again = match &self.window {
-                    Some((_, View::Start)) => self.show_start(rt),
+                    Some((_, View::Start(_))) => self.show_start(rt),
                     Some((_, View::Shown(_))) => self.show_shot(rt),
                     None => Ok(()),
                 };
@@ -572,6 +710,10 @@ impl Snip {
             ("window", _) => self.begin(rt, Mode::Window),
             ("screen", _) => self.begin(rt, Mode::Screen),
             ("close", _) => rt.quit(),
+            ("stop-recording", _) => self.job(rt, || {
+                starsnip::stop_recording();
+                Event::Recording(false)
+            }),
             (_, None) => {}
             _ if self.busy => {}
             ("new", _) => {

@@ -134,6 +134,33 @@ fn a_click_without_dragging_takes_no_picture() {
 }
 
 #[test]
+fn an_area_is_told_without_a_picture_to_those_who_record_it() {
+    let comp = start("area-told");
+    let events = subscribe(&comp);
+    let shots = comp.dir.join("Bilder/Bildschirmfotos");
+    action(&comp, "select-area");
+    pointer(&comp, 100.0, 100.0, Some("left-down"));
+    pointer(&comp, 300.0, 250.0, None);
+    pointer(&comp, 300.0, 250.0, Some("left-up"));
+    let chosen = expect_event(&events, "area", |e| matches!(e, Event::AreaChosen { .. }));
+    assert_eq!(
+        chosen,
+        Event::AreaChosen {
+            output: state(&comp).outputs[0].name.clone(),
+            x: 100,
+            y: 100,
+            width: 200,
+            height: 150,
+        }
+    );
+    assert!(!shots.exists(), "choosing an area took a picture");
+    // Left with Escape, it is said like a picture that was not taken.
+    action(&comp, "select-area");
+    key(&comp, "Escape");
+    expect_event(&events, "left", |e| matches!(e, Event::ScreenshotCancelled));
+}
+
+#[test]
 fn escape_cancels_the_area_selection() {
     let comp = start("shot-cancel");
     let before = pixel(&comp, 20, 20);

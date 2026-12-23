@@ -222,8 +222,18 @@ pub enum Event {
         path: String,
     },
     /// A screenshot that was asked for did not come about: choosing the
-    /// area was left, or the picture could not be taken or saved.
+    /// area was left, or the picture could not be taken or saved. Also the
+    /// answer to `select-area` when it was left.
     ScreenshotCancelled,
+    /// The area chosen after `select-area`: a screen and a rectangle on it
+    /// in logical pixels, counted from its top left corner.
+    AreaChosen {
+        output: String,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
     /// Screens went off (idle or `screen-off`) or came back on.
     ScreenPower {
         on: bool,

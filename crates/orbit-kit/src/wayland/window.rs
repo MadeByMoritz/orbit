@@ -192,6 +192,7 @@ impl WinEntry {
     }
 
     pub(super) fn set_title(&mut self, title: &str) {
+        let title = sendable_title(title);
         title.clone_into(&mut self.title);
         if let Role::Toplevel(t) = &self.role {
             t.set_title(title);
@@ -564,7 +565,7 @@ impl Runtime {
                     WindowDecorations::RequestServer,
                     &self.qh,
                 );
-                t.set_title(desc.title.clone());
+                t.set_title(sendable_title(&desc.title));
                 t.set_app_id(desc.app_id.clone());
                 if let Some(min) = desc.min_size {
                     t.set_min_size(Some((min.w.round() as u32, min.h.round() as u32)));
@@ -1086,5 +1087,42 @@ impl Runtime {
                 }
             }
         }
+    }
+}
+
+/// The longest title sent to the compositor, in bytes.
+const TITLE_BYTES: usize = 1024;
+
+/// `title`, cut to what a Wayland message can carry. A message holds at
+/// most 4096 bytes; a longer title made the compositor end the connection
+/// and with it the program. A terminal takes its title from what runs in
+/// it, so one escape sequence was enough to close the window.
+fn sendable_title(title: &str) -> &str {
+    if title.len() <= TITLE_BYTES {
+        return title;
+    }
+    let mut end = TITLE_BYTES;
+    while !title.is_char_boundary(end) {
+        end -= 1;
+    }
+    &title[..end]
+}
+
+#[cfg(test)]
+mod title_tests {
+    use super::*;
+
+    #[test]
+    fn a_title_fits_into_one_message() {
+        assert_eq!(sendable_title("Komet"), "Komet");
+        let long = "T".repeat(100_000);
+        assert_eq!(sendable_title(&long).len(), TITLE_BYTES);
+        // Never in the middle of a character.
+        let umlauts = "ä".repeat(3_000);
+        let cut = sendable_title(&umlauts);
+        assert!(cut.len() <= TITLE_BYTES && cut.len() + 2 > TITLE_BYTES);
+        assert!(cut.chars().all(|c| c == 'ä'));
+        let odd = format!("x{}", "日".repeat(2_000));
+        assert!(sendable_title(&odd).len() <= TITLE_BYTES);
     }
 }

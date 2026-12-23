@@ -409,6 +409,7 @@ fn run_session(
     watch_for_terminate(ch, pid, exited.clone(), stop_on_eof);
     let status = child.wait();
     exited.store(true, Ordering::SeqCst);
+    end_leftovers(pid);
     let code = match &status {
         Ok(s) => {
             tracing::info!(pid, code = ?s.code(), signal = ?s.signal(), "session ended");
@@ -425,6 +426,73 @@ fn run_session(
     close(pam);
     let _ = ch.send(&FromWorker::SessionEnded { code });
     Ok(())
+}
+
+/// The session of a process, from the text of `/proc/<pid>/stat`; `None`
+/// for one that has ended and only waits to be collected.
+pub fn stat_session(stat: &str) -> Option<u32> {
+    // The name in parentheses may contain anything, also parentheses.
+    let mut fields = stat.rsplit_once(')')?.1.split_ascii_whitespace();
+    let state = fields.next()?;
+    let session = fields.nth(2)?.parse().ok()?;
+    (state != "Z").then_some(session)
+}
+
+/// The living processes of session `sid`.
+fn session_members(sid: u32) -> Vec<libc::pid_t> {
+    let Ok(dir) = std::fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    dir.flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<libc::pid_t>().ok())
+        .filter(|pid| {
+            std::fs::read_to_string(format!("/proc/{pid}/stat"))
+                .ok()
+                .and_then(|stat| stat_session(&stat))
+                == Some(sid)
+        })
+        .collect()
+}
+
+fn signal(pids: &[libc::pid_t], signal: libc::c_int) {
+    for &pid in pids {
+        // SAFETY: plain kill(2); the process was a member of the session
+        // of our own child a moment ago.
+        unsafe { libc::kill(pid, signal) };
+    }
+}
+
+/// The session leader has ended; `sid` is the session `setsid` made for
+/// it. Normally it stopped everything it started. When it was killed or
+/// crashed, the compositor, the panel and the other parts lived on without
+/// it: the login screen came back, but the next sign-in found the sockets
+/// and bus names of the old session taken and got a desktop without a
+/// panel. So what is left of the session ends here: SIGTERM, and SIGKILL
+/// after the grace period. Programs with a session of their own (a shell
+/// in a terminal, services of the user) are not touched.
+fn end_leftovers(sid: u32) {
+    let left = session_members(sid);
+    if left.is_empty() {
+        return;
+    }
+    tracing::warn!(
+        count = left.len(),
+        "the session left processes behind, ending them"
+    );
+    signal(&left, libc::SIGTERM);
+    let deadline = std::time::Instant::now() + KILL_GRACE;
+    loop {
+        std::thread::sleep(Duration::from_millis(50));
+        let left = session_members(sid);
+        if left.is_empty() {
+            return;
+        }
+        if std::time::Instant::now() >= deadline {
+            tracing::warn!(count = left.len(), "they ignored SIGTERM, killing them");
+            signal(&left, libc::SIGKILL);
+            return;
+        }
+    }
 }
 
 fn close(pam: &mut dyn Pam) {
@@ -562,6 +630,52 @@ mod tests {
         let env = logind_env(&spec);
         assert!(!env.iter().any(|(k, _)| k == "XDG_VTNR"));
         assert!(env.contains(&("XDG_SESSION_CLASS".into(), "greeter".into())));
+    }
+
+    #[test]
+    fn session_from_proc_stat() {
+        let stat = "4242 (orbit-comp) S 1 4242 1240 0 -1 4194304 1 0";
+        assert_eq!(stat_session(stat), Some(1240));
+        // A name with spaces and parentheses.
+        let stat = "77 (a) b (c)) R 1 77 55 0 -1";
+        assert_eq!(stat_session(stat), Some(55));
+        // Ended, waiting for its parent: nothing to stop any more.
+        assert_eq!(stat_session("9 (sleep) Z 1 9 1240 0 -1"), None);
+        assert_eq!(stat_session("garbage"), None);
+    }
+
+    #[test]
+    fn what_the_session_leaves_behind_is_ended() {
+        let dir = tempfile::tempdir().unwrap();
+        let pidfile = dir.path().join("pid");
+        // The leader starts something in its session and is gone at once.
+        let script = format!("sleep 300 & echo $! > {}", pidfile.display());
+        let mut child = spawn_session(
+            &["sh".into(), "-c".into(), script],
+            &[("PATH".into(), USER_PATH.into())],
+            Path::new("/"),
+            None,
+            None,
+        )
+        .unwrap();
+        let sid = child.id();
+        assert!(child.wait().unwrap().success());
+        let left: libc::pid_t = std::fs::read_to_string(&pidfile)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        assert_eq!(
+            session_members(sid),
+            [left],
+            "still there without the leader"
+        );
+        let before = std::time::Instant::now();
+        end_leftovers(sid);
+        assert!(session_members(sid).is_empty());
+        assert!(before.elapsed() < KILL_GRACE, "SIGTERM was enough");
+        // Nothing to do is not an error.
+        end_leftovers(sid);
     }
 
     #[test]

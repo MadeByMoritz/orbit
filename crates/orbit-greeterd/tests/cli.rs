@@ -63,6 +63,24 @@ fn start_daemon() -> Daemon {
         ),
     )
     .unwrap();
+    // A session whose leader ends at once and leaves something running.
+    let script = dir.path().join("leftover.sh");
+    std::fs::write(
+        &script,
+        format!(
+            "sleep 300 &\necho $! > {}\n",
+            dir.path().join("leftover-pid").display()
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        sessions.join("leftover.desktop"),
+        format!(
+            "[Desktop Entry]\nName=Leaves Something\nExec=sh {}\n",
+            script.display()
+        ),
+    )
+    .unwrap();
     let config = dir.path().join("greeter.toml");
     std::fs::write(
         &config,
@@ -167,6 +185,36 @@ fn cli_login_starts_the_chosen_session() {
     assert!(env.contains("XDG_SESSION_ID=mock-1"), "{env}");
     // The answer never reaches the session environment.
     assert!(!env.lines().any(|l| l.ends_with("=alice")), "{env}");
+}
+
+#[test]
+fn nothing_of_a_session_outlives_its_leader() {
+    let d = start_daemon();
+    let (code, out) = cli(
+        &d.socket,
+        &["login", "alice", "--session", "leftover"],
+        "alice\n",
+    );
+    assert_eq!(code, 0, "{out}");
+    let pid = wait_for(&d.dir.path().join("leftover-pid"));
+    let stat = PathBuf::from(format!("/proc/{}/stat", pid.trim()));
+    // Running, not merely waiting to be collected.
+    let alive = || {
+        std::fs::read_to_string(&stat).is_ok_and(|s| {
+            s.rsplit_once(')')
+                .is_some_and(|(_, r)| !r.trim_start().starts_with('Z'))
+        })
+    };
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while alive() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let left = alive();
+    if left {
+        // Do not leave it to the machine that runs the tests.
+        let _ = Command::new("kill").arg(pid.trim()).status();
+    }
+    assert!(!left, "process {} outlived its session", pid.trim());
 }
 
 #[test]

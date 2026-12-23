@@ -1,15 +1,24 @@
 # SPDX-License-Identifier: LicenseRef-MOL-1.0
-# Interactive Bash under su only. Process names trigger styling, never code.
+# Interactive Bash in a shell that was started from Komet's own: after su,
+# sudo or a plain bash the prompt of Komet stays. Process names and command
+# lines trigger styling, never code.
 [[ $- == *i* ]] || return 0
 __komet_under_su() {
-    local pid=$PPID name key value seen=0
+    local pid=$PPID name key value
+    local -a words
     while [[ $pid =~ ^[0-9]+$ ]] && (( pid > 1 )); do
         IFS= read -r name < "/proc/$pid/comm" || return 1
         case $name in
-            su) seen=1 ;;
-            komet) (( seen == 1 )); return ;;
-            sshd|login) return 1 ;;
+            sshd|sshd-session|login) return 1 ;;
         esac
+        # The shell Komet opens with its prompt is bash --rcfile …/komet.bash.
+        # With the classic style it opens a plain login shell: no ancestor
+        # looks like this and the prompt of the distribution stays.
+        words=()
+        mapfile -d '' -t words < "/proc/$pid/cmdline" || return 1
+        if [[ ${words[1]-} == --rcfile && ${words[2]-} == */komet.bash ]]; then
+            return 0
+        fi
         local parent=
         while read -r key value; do
             if [[ $key == PPid: ]]; then parent=$value; break; fi

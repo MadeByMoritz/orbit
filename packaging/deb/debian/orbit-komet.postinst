@@ -5,6 +5,11 @@ set -e
 if [ "$1" = configure ]; then
     update-alternatives --install /usr/bin/x-terminal-emulator \
         x-terminal-emulator /usr/bin/komet 60
+    # Shells started from Komet's own (su, sudo, bash) keep its prompt: the
+    # hook for that has to be named in /etc/bash.bashrc. Until 1.3.0 this
+    # was a step by hand that a fresh installation never took.
+    sh /usr/share/orbit/komet/install-su.sh install ||
+        echo "orbit-komet: the prompt hook for su could not be set up" >&2
 fi
 
 #DEBHELPER#

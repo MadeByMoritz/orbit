@@ -4,6 +4,9 @@ set -e
 
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
     update-alternatives --remove x-terminal-emulator /usr/bin/komet
+    if [ "$1" = remove ]; then
+        sh /usr/share/orbit/komet/install-su.sh remove || true
+    fi
 fi
 
 #DEBHELPER#

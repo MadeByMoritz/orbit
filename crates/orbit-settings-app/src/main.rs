@@ -29,7 +29,7 @@ fn main() -> ExitCode {
         .init();
     orbit_i18n::add_catalog(orbit_settings_app::CATALOG_EN);
     language::apply(&Store::from_env());
-    let options = match args::parse(std::env::args().skip(1)) {
+    let options = match args::parse(orbit_cli::args().skip(1)) {
         Ok(o) => o,
         Err(e) if e == args::usage() => {
             orbit_cli::say(e);

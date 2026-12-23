@@ -338,7 +338,7 @@ fn main() -> ExitCode {
     orbit_cli::standard!("[--stats]", "--preview [--finger] [--quit-after MS]");
     orbit_lock::init_logging();
     orbit_lock::messages::early();
-    let options = match parse(std::env::args().skip(1)) {
+    let options = match parse(orbit_cli::args().skip(1)) {
         Ok(o) => o,
         Err(e) => {
             eprintln!("orbit-lock: {e}");

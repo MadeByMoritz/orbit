@@ -92,7 +92,7 @@ fn main() -> ExitCode {
         eprintln!("orbit-admin: needs the rights of the administrator");
         return ExitCode::from(2);
     }
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<String> = orbit_cli::args().skip(1).collect();
     let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
     let caller = std::env::var("PKEXEC_UID")
         .ok()

@@ -256,7 +256,7 @@ fn main() -> ExitCode {
     orbit_cli::standard!("[--socket PATH] [--stats]");
     orbit_lock::init_logging();
     orbit_lock::messages::early();
-    let options = match parse(std::env::args().skip(1), std::env::var(SOCKET_ENV).ok()) {
+    let options = match parse(orbit_cli::args().skip(1), std::env::var(SOCKET_ENV).ok()) {
         Ok(o) => o,
         Err(e) => {
             eprintln!("orbit-auth: {e}");

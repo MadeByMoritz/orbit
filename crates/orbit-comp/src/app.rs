@@ -60,7 +60,7 @@ fn parse_args() -> Result<Option<Args>, String> {
         outputs: 1,
         idle_minute: Duration::from_secs(60),
     };
-    let mut it = std::env::args().skip(1);
+    let mut it = orbit_cli::args().skip(1);
     while let Some(arg) = it.next() {
         let mut value = |name: &str| it.next().ok_or(format!("{name} needs a value"));
         match arg.as_str() {

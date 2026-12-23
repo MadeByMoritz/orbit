@@ -43,7 +43,7 @@ fn set_language() {
 fn main() -> ExitCode {
     orbit_cli::version!();
     set_language();
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<String> = orbit_cli::args().skip(1).collect();
     match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {

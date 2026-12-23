@@ -101,7 +101,7 @@ fn parse() -> Result<Opts, String> {
         session: None,
         check_only: false,
     };
-    let mut it = std::env::args().skip(1);
+    let mut it = orbit_cli::args().skip(1);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--socket" => o.socket = it.next().ok_or("--socket wants a path")?.into(),

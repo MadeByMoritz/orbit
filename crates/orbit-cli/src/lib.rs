@@ -74,6 +74,18 @@ pub fn usage(name: &str, synopses: &[&str]) -> String {
     out
 }
 
+/// The command line like `std::env::args`, the name of the program first.
+/// That one ends the program with a panic when an argument is not UTF-8;
+/// here such an argument arrives in a readable form, no option matches it
+/// and the program answers as to any other unknown argument.
+pub fn args() -> impl Iterator<Item = String> {
+    readable(std::env::args_os())
+}
+
+fn readable(args: impl Iterator<Item = std::ffi::OsString>) -> impl Iterator<Item = String> {
+    args.map(|argument| argument.to_string_lossy().into_owned())
+}
+
 /// Answer `--version`, and `--help` if `synopses` are given, and end the
 /// program; return if the first argument is neither. Use the macros.
 pub fn answer(name: &str, version: &str, synopses: Option<&[&str]>) {
@@ -113,6 +125,21 @@ macro_rules! version {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn an_argument_that_is_not_utf8_stays_one_argument() {
+        use std::os::unix::ffi::OsStringExt;
+        let given = [
+            std::ffi::OsString::from("orbitctl"),
+            std::ffi::OsString::from_vec(vec![0xff, 0xfe]),
+            std::ffi::OsString::from("state"),
+        ];
+        let args: Vec<String> = readable(given.into_iter()).collect();
+        assert_eq!(args.len(), 3);
+        assert_eq!((args[0].as_str(), args[2].as_str()), ("orbitctl", "state"));
+        assert!(!args[1].is_empty());
+    }
 
     #[test]
     fn only_the_first_argument_asks() {

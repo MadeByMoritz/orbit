@@ -9,7 +9,7 @@ fn main() -> ExitCode {
     orbit_i18n::add_catalog(starsnip::CATALOG_EN);
     let base = orbit_xdg::BaseDirs::from_process();
     orbit_settings::language::apply(&orbit_settings::Store::from_base(&base));
-    let given: Vec<String> = std::env::args().skip(1).collect();
+    let given: Vec<String> = orbit_cli::args().skip(1).collect();
     let args = match starsnip::Args::parse(&given) {
         Ok(args) => args,
         Err(starsnip::BadArgs(arg)) => {

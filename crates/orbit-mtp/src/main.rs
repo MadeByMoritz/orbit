@@ -133,7 +133,7 @@ fn main() -> ExitCode {
         )
         .with_writer(std::io::stderr)
         .init();
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<String> = orbit_cli::args().skip(1).collect();
     let wanted = match args.as_slice() {
         [] => None,
         [bus, address] => match (bus.parse(), address.parse()) {

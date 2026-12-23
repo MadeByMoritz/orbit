@@ -104,6 +104,8 @@ endif
 ifneq (,$(NETD))
 	# Started over D-Bus, never by the package.
 	dh_installsystemd -p$(NETD) --name=orbit-netd --no-enable --no-start --no-stop-on-upgrade
+	# The timer is enabled; the service behind it runs once and ends.
+	dh_installsystemd -p$(NETD) --name=orbit-clock-rescue
 endif
 ifneq (,$(filter orbit-drives,$(PACKAGES)))
 	dh_installsystemd -porbit-drives --name=orbit-usb-links

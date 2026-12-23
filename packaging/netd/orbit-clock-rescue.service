@@ -1,0 +1,33 @@
+# A computer whose clock lost its time (empty clock battery, firmware reset)
+# resolves no names and never gets the time: both check certificates, and
+# with a clock far in the past every certificate is "not valid yet". This
+# moves the clock forward to the beginning of the certificate of a name
+# server, which a certificate authority has signed; from there names work
+# and chrony sets the exact time. It does nothing when the clock is set or
+# when a name server is acceptable as the clock is, and it never moves the
+# clock back. Started once after the start (orbit-clock-rescue.timer) and
+# whenever NetworkManager brings a connection up.
+
+[Unit]
+Description=PinkStarOS usable clock for a computer that lost its time
+After=systemd-resolved.service dbus.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/orbit-clock-rescue
+# Of root's powers only the one to set the clock.
+CapabilityBoundingSet=CAP_SYS_TIME
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native

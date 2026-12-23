@@ -1,0 +1,12 @@
+# One look after the start, for computers whose network is not run by
+# NetworkManager (which asks for the service itself when a connection comes
+# up). Nothing repeats.
+
+[Unit]
+Description=PinkStarOS usable clock: one look after the start
+
+[Timer]
+OnBootSec=45s
+
+[Install]
+WantedBy=timers.target

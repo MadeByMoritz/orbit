@@ -1,10 +1,11 @@
-# requires: bin:orbit-netd path:packaging/netd
+# requires: bin:orbit-netd bin:orbit-clock-rescue path:packaging/netd
 Package: orbit-netd
 Section: net
 Architecture: any
 Depends:
  ${misc:Depends},
  ${shlibs:Depends},
+ ca-certificates,
  default-dbus-system-bus | dbus-system-bus,
  polkitd,
  systemd-resolved,
@@ -22,3 +23,8 @@ Description: Wi-Fi of the Orbit desktop without NetworkManager
  systemd-networkd or from dhcpcd. NetworkManager, iwd and ConnMan are left
  alone. It also changes the name servers of systemd-resolved for the
  settings. The service is started over D-Bus when it is needed.
+ .
+ With it comes orbit-clock-rescue: a computer whose clock lost its time
+ resolves no names over TLS and never gets the time. It moves the clock
+ forward to the beginning of the certificate of a name server, from where
+ both work again.

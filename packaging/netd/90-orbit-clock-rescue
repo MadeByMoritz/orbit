@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
+# NetworkManager runs this when something about a connection changes. A
+# connection that came up is the moment a computer without a usable clock
+# can get one: see orbit-clock-rescue.service. The program ends at once
+# when the clock is set.
+case "$2" in
+up | connectivity-change)
+    [ -d /run/systemd/system ] &&
+        systemctl start --no-block orbit-clock-rescue.service >/dev/null 2>&1
+    ;;
+esac
+exit 0

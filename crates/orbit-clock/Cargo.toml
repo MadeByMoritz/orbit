@@ -1,0 +1,25 @@
+[package]
+name = "orbit-clock"
+description = "Gives a PinkStarOS computer whose clock lost its time a usable one, so that name resolution and the time service work again"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orbit-cli = { path = "../orbit-cli" }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+libc = "=0.2.191"
+rustls = { version = "=0.23.49", default-features = false, features = ["std", "tls12", "ring"] }
+zbus = { version = "=6.6.0", default-features = false, features = ["default-rt", "proxy"] }
+
+[[bin]]
+name = "orbit-clock-rescue"
+path = "src/main.rs"
+
+[lints]
+workspace = true

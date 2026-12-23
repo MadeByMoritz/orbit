@@ -1,4 +1,6 @@
 usr/bin/orbit-netd usr/libexec/
+usr/bin/orbit-clock-rescue usr/libexec/
+packaging/netd/90-orbit-clock-rescue usr/lib/NetworkManager/dispatcher.d/
 packaging/netd/org.pinkstaros.Net.service usr/share/dbus-1/system-services/
 packaging/netd/org.pinkstaros.Net.conf usr/share/dbus-1/system.d/
 packaging/netd/org.pinkstaros.net.policy usr/share/polkit-1/actions/

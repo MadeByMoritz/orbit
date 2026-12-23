@@ -37,7 +37,9 @@ if [ "$1" = configure ]; then
     # authenticated source with an address that networks without IPv6
     # cannot reach. Reloading keeps that address; only a fresh start of
     # chrony looks the name up again.
-    if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.3.0 && [ -d /run/systemd/system ]; then
+    # Since 1.3.1 there is also a setting of chrony itself
+    # (/etc/chrony/conf.d/pinkstaros.conf), which it reads only at its start.
+    if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.3.1 && [ -d /run/systemd/system ]; then
         deb-systemd-invoke try-restart chrony.service >/dev/null 2>&1 || true
     fi
 fi

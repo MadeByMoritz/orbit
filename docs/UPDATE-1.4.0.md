@@ -13,7 +13,7 @@ Alt+Tab geht durch die Fenster in der Reihenfolge, in der sie zuletzt benutzt wu
 
 Mit StarSync ab 1.1.0:
 
-- StarSync sitzt als Zeichen in der Leiste und bleibt sichtbar. Sein Menü öffnet den Bildschirm des Telefons, schickt eine Datei oder lässt es klingeln.
+- Solange ein Telefon verbunden ist, sitzt StarSync als Zeichen in der Leiste, immer sichtbar statt hinter dem Pfeil. Sein Menü öffnet den Bildschirm des Telefons, schickt eine Datei oder lässt es klingeln.
 - Der Dateimanager hat im Menü einer Datei „Ans Telefon senden“.
 - Starsnip hat unter dem Bildschirmfoto den Knopf „Ans Telefon“.
 

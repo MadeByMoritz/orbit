@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Komet shell integration for zsh.
 #
 # Komet starts zsh with ZDOTDIR pointing to a directory whose .zshenv and

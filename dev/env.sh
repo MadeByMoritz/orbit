@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # shellcheck shell=sh
 # Shared settings of the dev scripts. Sourced, not executed.
 

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Stop the dev instance started by dev/show.sh and switch back to VT 1.
 # Usage: dev/stop.sh [--keep-vt]
 set -eu

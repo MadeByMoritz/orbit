@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Build the compositor, start it on VT 7 of the built-in screen and open a
 # few test windows. Returns immediately; dev/stop.sh ends it again.
 set -eu

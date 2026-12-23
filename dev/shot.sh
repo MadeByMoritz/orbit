@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Start the compositor headless with test windows and write a PNG to
 # dist/shots/. Usage: dev/shot.sh [name] [WxH] [scale]
 set -eu

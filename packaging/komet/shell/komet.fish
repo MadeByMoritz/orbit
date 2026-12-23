@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Komet shell integration for fish, loaded with `fish --init-command`.
 # The user's configuration is read by fish as usual and is not changed.
 # Sets the PinkStarOS prompt like komet.bash.

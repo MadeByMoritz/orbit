@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 set -eu
 [ "$1" = install ] || exit 0
 bash -n /etc/bash.bashrc

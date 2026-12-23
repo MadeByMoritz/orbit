@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 set -eu
 case "$1" in remove|abort-install|disappear)
  for a in komet orbit-panel orbit-comp orbit-settings orbit-notifyd orbit-osk orbitctl; do

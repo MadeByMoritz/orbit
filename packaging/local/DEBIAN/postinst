@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 set -eu
 [ "$1" = configure ] || exit 0
 rc=/etc/bash.bashrc

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Measure the running dev instance: RSS, idle CPU over 30 s, wake-ups and
 # start-up time. Usage: dev/measure.sh [seconds]
 set -eu

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
 # Komet shell integration for bash.
 #
 # Komet starts bash with this file as --rcfile. It first loads what a

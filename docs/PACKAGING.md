@@ -148,7 +148,7 @@ Alles als Drop-in, überschreibbar:
 | Datei | Wirkung | Überschreiben |
 |---|---|---|
 | `/usr/lib/systemd/resolved.conf.d/50-pinkstaros-dns.conf` | DNS over TLS (`DNSOverTLS=yes`, `Domains=~.`) über `85.121.53.68`/`2a06:a880:4:85c0::1` `#1.dns.frankfurt.moritzlabs.de` und `46.34.3.46`/`2a12:bec4:1821:13::a` `#2.dns.amsterdam.moritzlabs.de` | gleichnamige Datei in `/etc/systemd/resolved.conf.d/` (leer oder Link auf `/dev/null` schaltet ab) |
-| `/etc/chrony/sources.d/pinkstaros.sources` (Conffile) | `server 1.ntp.moritzlabs.de iburst`, `server 2.ntp.moritzlabs.de iburst`, `server nts.moritzlabs.de iburst nts` | Datei ändern oder löschen, `chronyc reload sources` |
+| `/etc/chrony/sources.d/pinkstaros.sources` (Conffile) | `server 2.ntp.moritzlabs.de iburst`, `server nts.moritzlabs.de iburst nts` (derselbe Rechner wie `1.ntp.moritzlabs.de`; chrony nutzt eine Adresse nur einmal, eine eigene Zeile für `1.ntp` nähme der NTS-Quelle die IPv4-Adresse) | Datei ändern oder löschen, `chronyc reload sources` |
 | Alternative `x-cursor-theme` → `/usr/share/pinkstaros/defaults/cursor.theme` (Priorität 95, über Adwaita mit 90) | Standard-Cursor PinkStarOS | `update-alternatives --config x-cursor-theme` |
 
 Kvantum: In trixie ist `qt-style-kvantum` (1.1.4-3) das eigentliche Paket

@@ -1,7 +1,12 @@
 # Time servers of the PinkStarOS desktop (package orbit-defaults).
 # chrony reads every *.sources file in /etc/chrony/sources.d/. Edit or
 # delete this file to change them, then `chronyc reload sources`.
-server 1.ntp.moritzlabs.de iburst
 server 2.ntp.moritzlabs.de iburst
-# Network Time Security (authenticated time).
+# Network Time Security (authenticated time). nts.moritzlabs.de is the
+# machine that is also called 1.ntp.moritzlabs.de. chrony uses an address
+# only once: with a line of its own for 1.ntp.moritzlabs.de that one took
+# the IPv4 address, and this line was left with the IPv6 address. On a
+# network without IPv6 the authenticated source then never answered, and
+# because chrony selects no other source next to an authenticated one, the
+# clock was never set.
 server nts.moritzlabs.de iburst nts

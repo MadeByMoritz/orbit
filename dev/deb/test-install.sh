@@ -147,6 +147,10 @@ check "Namensauflösung über DNS over TLS" 'resolvectl query --cache=no debian.
 # stays down there. chronyd -Q only measures; each server line of the
 # package file on its own (the test network has no IPv6, hence -4).
 check "jede Quelle aus pinkstaros.sources liefert Zeit (inkl. NTS)" 'grep -q "^server nts.moritzlabs.de .*nts" /etc/chrony/sources.d/pinkstaros.sources && grep "^server" /etc/chrony/sources.d/pinkstaros.sources | while read -r line; do timeout 60 chronyd -4 -Q -t 45 "$line" 2>&1 | grep -q "System clock wrong by" || { echo "keine Zeit: $line"; exit 1; }; done'
+# All lines at once, the way chronyd runs them: two names of one machine
+# would leave the authenticated source without an IPv4 address, and next to
+# an authenticated source chrony selects no other.
+check "alle Quellen aus pinkstaros.sources zusammen stellen die Uhr (ohne IPv6)" 'set --; while read -r line; do case "$line" in server*) set -- "$@" "$line";; esac; done </etc/chrony/sources.d/pinkstaros.sources; timeout 80 chronyd -4 -Q -t 45 "$@" 2>&1 | grep -q "System clock wrong by"'
 in_ct sh -c 'resolvectl status; cat /etc/chrony/sources.d/pinkstaros.sources' >"$OUT/dns-time.txt" 2>&1 || true
 
 say "== Entfernen"

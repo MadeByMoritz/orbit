@@ -22,7 +22,7 @@ fn main() -> ExitCode {
     language::apply(&Store::from_base(&BaseDirs::from_process()));
     let cwd = std::env::current_dir().unwrap_or_else(|_| "/".into());
     let home = std::env::var_os("HOME").map_or_else(|| cwd.clone(), Into::into);
-    let opts = match args::parse(std::env::args().skip(1), &cwd, &home) {
+    let opts = match args::parse(std::env::args_os().skip(1), &cwd, &home) {
         Ok(o) => o,
         Err(e) => {
             eprintln!("orbit-files: {e}");

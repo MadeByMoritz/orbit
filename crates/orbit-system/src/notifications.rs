@@ -579,6 +579,22 @@ impl Model {
     }
 }
 
+/// The longest texts a notification keeps, in characters. The protocol sets
+/// no limit; a body of half a megabyte made the service that shows it
+/// take hundreds of megabytes.
+const NAME_CHARS: usize = 200;
+const SUMMARY_CHARS: usize = 500;
+const BODY_CHARS: usize = 5000;
+
+/// `text`, cut after `chars` characters with an ellipsis when it is longer.
+fn clipped(mut text: String, chars: usize) -> String {
+    if let Some((at, _)) = text.char_indices().nth(chars) {
+        text.truncate(at);
+        text.push('…');
+    }
+    text
+}
+
 /// Parses the hints and arguments of `Notify` into a notification.
 pub(crate) fn parse_notify(
     app_name: String,
@@ -649,10 +665,10 @@ pub(crate) fn parse_notify(
         .collect();
     Notification {
         id: 0,
-        app_name,
+        app_name: clipped(app_name, NAME_CHARS),
         app_icon,
-        summary,
-        body,
+        summary: clipped(summary, SUMMARY_CHARS),
+        body: clipped(body, BODY_CHARS),
         actions,
         urgency,
         category: hint_str("category"),
@@ -1219,6 +1235,36 @@ mod tests {
         assert_eq!(n.image, Some(Image::Path("/tmp/a.png".into())));
         assert_eq!(n.actions.len(), 1);
         assert_eq!(n.body_plain(), "x & y");
+    }
+
+    #[test]
+    fn overlong_texts_are_cut() {
+        let hints = HashMap::new();
+        let n = parse_notify(
+            "A".repeat(5_000),
+            String::new(),
+            "T".repeat(20_000),
+            "ä".repeat(500_000),
+            Vec::new(),
+            &hints,
+            -1,
+        );
+        assert_eq!(n.app_name.chars().count(), NAME_CHARS + 1);
+        assert_eq!(n.summary.chars().count(), SUMMARY_CHARS + 1);
+        assert_eq!(n.body.chars().count(), BODY_CHARS + 1);
+        assert!(n.body.ends_with('…') && n.body.starts_with('ä'));
+        // What fits stays as it came.
+        let n = parse_notify(
+            "Mail".into(),
+            String::new(),
+            "Hi".into(),
+            "ä".repeat(BODY_CHARS),
+            Vec::new(),
+            &hints,
+            -1,
+        );
+        assert_eq!((n.app_name.as_str(), n.summary.as_str()), ("Mail", "Hi"));
+        assert_eq!(n.body, "ä".repeat(BODY_CHARS));
     }
 
     #[test]

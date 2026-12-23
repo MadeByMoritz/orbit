@@ -1542,3 +1542,5 @@
 "Zenit · Automatik {status}\nAktive Module {drivers} · Installierte Pakete {ready}\nGeplante Pakete {install} · Zu ladende Module {load}\nFehlende Paketquellen {missing} · Weitere APT-Änderungen {extra}" = "Zenit · Automation {status}\nActive modules {drivers} · Installed packages {ready}\nPlanned packages {install} · Modules to load {load}\nMissing package sources {missing} · Extra APT changes {extra}"
 "Aktiviert" = "Enabled"
 "Deaktiviert" = "Disabled"
+"Zum zuletzt benutzten Fenster wechseln" = "Switch to the window used last"
+"Fenster in umgekehrter Reihenfolge wechseln" = "Switch windows in reverse order"

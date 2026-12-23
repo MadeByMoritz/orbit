@@ -295,6 +295,11 @@ pub struct Comp {
     pub suppressed_keys: Vec<Keycode>,
     /// Super was pressed and nothing else happened since.
     pub logo_tap: bool,
+    /// The window switcher while its shortcut is held.
+    pub switcher: Option<crate::switcher::Switcher>,
+    /// The modifiers of the switcher were let go: show its window once the
+    /// key has gone its way.
+    pub switcher_release: bool,
     /// Set once the first frame reached the screen (for start-up timing).
     pub first_frame_logged: bool,
     /// `logout` was asked for; the compositor ends once the windows are gone.
@@ -518,6 +523,8 @@ impl Comp {
             animation_tails: HashMap::new(),
             suppressed_keys: Vec::new(),
             logo_tap: false,
+            switcher: None,
+            switcher_release: false,
             first_frame_logged: false,
             logging_out: false,
             buttons_down: 0,

@@ -1183,6 +1183,10 @@ impl Comp {
                 });
                 self.spawn(&cmd)
             }
+            Action::SwitchWindow(forward) => {
+                self.switch_window(*forward);
+                Ok(())
+            }
             Action::Unminimize => {
                 if let Some((output, work, _)) = self.active_context() {
                     let restored = self

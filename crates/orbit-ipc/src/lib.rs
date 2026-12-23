@@ -200,6 +200,14 @@ pub enum Event {
     },
     /// A program asks for attention with the bell.
     Bell,
+    /// The window switcher (Alt+Tab) is open with these windows, the one
+    /// used last first, and `chosen` is where it stands; or it closed
+    /// (`windows` is empty) and the chosen window, if any, was shown.
+    Switcher {
+        windows: Vec<u64>,
+        #[serde(default)]
+        chosen: Option<u64>,
+    },
     /// Another keyboard layout is active, counted from 0.
     KeyboardLayout {
         active: u32,

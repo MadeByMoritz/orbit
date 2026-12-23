@@ -17,6 +17,8 @@ pub enum SurfaceId {
     Confirm,
     Notifications,
     Osd,
+    /// The window switcher (Alt+Tab).
+    Switcher,
 }
 
 /// Where a surface sits on its output.

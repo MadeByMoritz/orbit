@@ -280,7 +280,8 @@ Compositor.
 |---|---|
 | Super allein | Startmenü (Ereignis `start-menu-toggle` für die Shell) |
 | Super+Enter | Terminal |
-| Super+Q, Super+Shift+Q | Fenster schließen |
+| Super+Q, Super+Shift+Q, Alt+F4 | Fenster schließen |
+| Alt+Tab, Alt+Umschalt+Tab | Fensterwechsler: durch die Fenster in der Reihenfolge der letzten Benutzung, vorwärts und zurück; Alt loslassen zeigt das gewählte, Esc bricht ab, die Pfeiltasten gehen auch |
 | Super+F | Vollbild |
 | Super+M | Maximieren / wiederherstellen |
 | Super+N | Minimieren |

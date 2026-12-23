@@ -54,6 +54,7 @@ use crate::ui::orb::StartOrb;
 use crate::ui::rows::{CalendarView, ListRow, PopupFrame, RowStyle, POPUP_MARGIN};
 use crate::ui::scroll::ScrollColumn;
 use crate::ui::start::{Footer, StartMenu, UserHeader, MENU_HEIGHT, MENU_MARGIN, MENU_WIDTH};
+use crate::ui::switcher::{self, SwitchEntry, SwitcherView};
 use crate::ui::tray::{self, TrayBox, TrayButton};
 
 /// Who is logged in, for the start menu header.
@@ -413,6 +414,8 @@ pub struct Panel {
     tray_drag: bool,
     /// Screens and windows programs watch live.
     sharing: Vec<Shared>,
+    /// The widget of the window switcher while it is shown.
+    switcher_view: Option<WidgetId>,
     /// The active keyboard layout.
     layout: usize,
     cast: Cast,
@@ -535,6 +538,7 @@ impl Panel {
             tray: TrayState::default(),
             tray_drag: false,
             sharing: Vec::new(),
+            switcher_view: None,
             layout: 0,
             cast: Cast::default(),
             outputs: Vec::new(),
@@ -1101,6 +1105,10 @@ impl Panel {
             self.set_sharing(s, sharing.clone());
             return;
         }
+        if let orbit_ipc::Event::Switcher { windows, chosen } = event {
+            self.show_switcher(s, windows, *chosen);
+            return;
+        }
         if let orbit_ipc::Event::KeyboardLayout { active } = event {
             self.set_layout(s, *active);
             return;
@@ -1118,6 +1126,55 @@ impl Panel {
         if self.tasks.apply(event) {
             self.refresh_tasks(s);
         }
+    }
+
+    /// The window switcher of the compositor: shows the windows it goes
+    /// through, or goes away when the list is empty.
+    fn show_switcher(&mut self, s: &mut dyn Surfaces, windows: &[u64], chosen: Option<u64>) {
+        if windows.is_empty() {
+            if s.is_shown(SurfaceId::Switcher) {
+                s.hide(SurfaceId::Switcher);
+            }
+            self.switcher_view = None;
+            return;
+        }
+        // Menus of the bar would lie under it and keep the keyboard.
+        self.dismiss_all(s);
+        let entries: Vec<SwitchEntry> = windows
+            .iter()
+            .map(|id| match self.tasks.window(*id) {
+                Some(w) => SwitchEntry {
+                    icon: self.icons.for_window(&w.app_id, &self.entries),
+                    title: w.title.clone(),
+                    minimized: w.minimized,
+                },
+                None => SwitchEntry {
+                    icon: IconRef::named(FALLBACK_APP),
+                    title: String::new(),
+                    minimized: false,
+                },
+            })
+            .collect();
+        let at = chosen.and_then(|c| windows.iter().position(|w| *w == c));
+        let spec = SurfaceSpec {
+            size: switcher::size_for(entries.len(), s.screen().w - 48.0),
+            anchor: Anchor::Center,
+            keyboard: Keyboard::None,
+            overlay: true,
+        };
+        let Some(app) = s.show(SurfaceId::Switcher, spec) else {
+            return;
+        };
+        let view = match self.switcher_view {
+            Some(v) if app.contains(v) => v,
+            _ => {
+                let v = app.add(SwitcherView::new());
+                app.set_root(v);
+                self.switcher_view = Some(v);
+                v
+            }
+        };
+        app.with_widget::<SwitcherView, _>(view, |w, cx| w.set(cx, entries, at));
     }
 
     fn follow_battery(&mut self) {

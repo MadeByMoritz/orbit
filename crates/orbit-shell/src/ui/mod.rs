@@ -8,4 +8,5 @@ pub mod orb;
 pub mod rows;
 pub mod scroll;
 pub mod start;
+pub mod switcher;
 pub mod tray;

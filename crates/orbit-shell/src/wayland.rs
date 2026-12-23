@@ -49,6 +49,7 @@ fn namespace(id: SurfaceId) -> &'static str {
         SurfaceId::Confirm => "orbit-dialog",
         SurfaceId::Notifications => "orbit-notifications",
         SurfaceId::Osd => "orbit-osd",
+        SurfaceId::Switcher => "orbit-switcher",
     }
 }
 

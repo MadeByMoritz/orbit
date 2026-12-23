@@ -222,6 +222,11 @@ pub enum Action {
     KeepAbove,
     /// Show the focused window: switch to its desktop and restore it.
     Activate,
+    /// The window switcher: go to the window used before this one (`true`)
+    /// or the other way round, and on through the windows while the
+    /// modifier of the shortcut stays down. Letting go shows the window
+    /// that is chosen then.
+    SwitchWindow(bool),
     /// Run an action on a specific window instead of the focused one.
     Window(u64, Box<Action>),
     /// Terminal windows only: more opaque (`true`) or more transparent.
@@ -432,6 +437,13 @@ impl FromStr for Action {
             "move-to-output" => Ok(Action::MoveToOutput(rest.parse()?)),
             "keep-above" => no_arg(Action::KeepAbove),
             "activate" => no_arg(Action::Activate),
+            "switch-window" => match rest {
+                "next" | "" => Ok(Action::SwitchWindow(true)),
+                "previous" => Ok(Action::SwitchWindow(false)),
+                other => Err(ParseActionError(format!(
+                    "switch-window wants next or previous, got '{other}'"
+                ))),
+            },
             "window" => {
                 let (id, inner) = rest
                     .split_once(char::is_whitespace)
@@ -527,6 +539,8 @@ impl fmt::Display for Action {
             Action::MoveToOutput(d) => write!(f, "move-to-output {}", d.name()),
             Action::KeepAbove => f.write_str("keep-above"),
             Action::Activate => f.write_str("activate"),
+            Action::SwitchWindow(true) => f.write_str("switch-window next"),
+            Action::SwitchWindow(false) => f.write_str("switch-window previous"),
             Action::Window(id, inner) => write!(f, "window {id} {inner}"),
             Action::Emit(name) => write!(f, "emit {name}"),
             Action::ReloadConfig => f.write_str("reload-config"),
@@ -658,6 +672,8 @@ mod tests {
             Action::MoveToOutput(Direction::Right),
             Action::KeepAbove,
             Action::Activate,
+            Action::SwitchWindow(true),
+            Action::SwitchWindow(false),
             Action::Window(42, Box::new(Action::Close)),
             Action::BackgroundNext,
             Action::BackgroundSet("/home/u/My Pictures/it's.jpg".into()),

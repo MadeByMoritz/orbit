@@ -137,6 +137,12 @@ impl Comp {
                             return FilterResult::Intercept(Some(action.clone()));
                         }
                     }
+                    // The switcher lasts as long as a modifier of its
+                    // shortcut is held. The release itself goes to the
+                    // program like any other.
+                    if comp.switching() && !(mods.alt || mods.logo || mods.ctrl) {
+                        comp.switcher_release = true;
+                    }
                     return FilterResult::Forward;
                 }
                 comp.logo_tap = is_logo && !mods.ctrl && !mods.alt && !mods.shift;
@@ -177,6 +183,23 @@ impl Comp {
                     .iter()
                     .chain(handle.raw_latin_sym_or_raw_current_sym().as_ref())
                     .find_map(|sym: &Keysym| comp.config.binding(m, Trigger::Key(*sym)).cloned());
+                // While the switcher is open the keyboard belongs to it:
+                // its shortcut goes on, the arrows too, Escape leaves, and
+                // nothing is typed into the window that still has the focus.
+                if comp.switching() {
+                    comp.suppressed_keys.push(code);
+                    let has = |key: u32| syms.iter().any(|s| s.raw() == key);
+                    let step = match found {
+                        Some(Action::SwitchWindow(forward)) => Some(forward),
+                        _ if has(keysyms::KEY_Right) || has(keysyms::KEY_Down) => Some(true),
+                        _ if has(keysyms::KEY_Left) || has(keysyms::KEY_Up) => Some(false),
+                        _ => None,
+                    };
+                    if has(keysyms::KEY_Escape) {
+                        comp.end_switching(false);
+                    }
+                    return FilterResult::Intercept(step.map(Action::SwitchWindow));
+                }
                 match found {
                     Some(action) => {
                         comp.suppressed_keys.push(code);
@@ -188,6 +211,9 @@ impl Comp {
         );
         // Options of xkb switch the layout by keys of their own.
         self.tell_layout();
+        if std::mem::take(&mut self.switcher_release) {
+            self.end_switching(true);
+        }
         if let Some(Some(action)) = action {
             if let Err(e) = self.run_action(&action) {
                 warn!(action = %action, "action failed: {e}");

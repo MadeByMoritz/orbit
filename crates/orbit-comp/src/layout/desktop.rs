@@ -202,6 +202,22 @@ impl<W: WindowHandle> Desktop<W> {
         true
     }
 
+    /// Every window in the order it was last used, the focused one first:
+    /// the focus history backwards, then windows that never had the focus,
+    /// then the minimised ones, the one minimised last first. The order
+    /// the window switcher goes through.
+    pub fn recent(&self) -> Vec<W> {
+        let mut out: Vec<W> = self.history.iter().rev().copied().collect();
+        let minimized: Vec<W> = self.minimized.iter().rev().map(|m| m.window).collect();
+        for w in self.windows() {
+            if !out.contains(&w) && !minimized.contains(&w) {
+                out.push(w);
+            }
+        }
+        out.extend(minimized);
+        out
+    }
+
     /// Floating windows in stacking order, bottom first.
     pub fn stacking(&self) -> Vec<W> {
         self.floating.iter().map(|(w, _)| *w).collect()
@@ -871,6 +887,21 @@ mod tests {
 
     fn placement(d: &Desktop<u32>, w: u32) -> Option<Placement<u32>> {
         d.arrange(OUT, OUT, GAP).into_iter().find(|p| p.window == w)
+    }
+
+    #[test]
+    fn recent_lists_by_last_use_and_minimised_windows_last() {
+        let mut d = desk(4);
+        // Added one after another: the last one has the focus.
+        assert_eq!(d.recent(), vec![4, 3, 2, 1]);
+        d.set_focus(2);
+        assert_eq!(d.recent(), vec![2, 4, 3, 1]);
+        d.minimize(4);
+        d.minimize(2);
+        assert_eq!(d.recent(), vec![3, 1, 2, 4]);
+        // A window that comes back has the focus.
+        d.unminimize(4, OUT, GAP);
+        assert_eq!(d.recent(), vec![4, 3, 1, 2]);
     }
 
     #[test]

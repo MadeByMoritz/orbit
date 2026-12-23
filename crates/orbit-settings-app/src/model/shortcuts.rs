@@ -118,6 +118,9 @@ pub fn defaults() -> Vec<(String, String)> {
         ("Ctrl+Shift+Escape", "spawn orbit-sysmon"),
         ("Super+q", "close"),
         ("Super+Shift+q", "close"),
+        ("Alt+F4", "close"),
+        ("Alt+Tab", "switch-window next"),
+        ("Alt+Shift+Tab", "switch-window previous"),
         ("Super+f", "fullscreen"),
         ("Super+m", "maximize"),
         ("Super+n", "minimize"),
@@ -230,6 +233,8 @@ pub fn action_label(action: &str) -> String {
         ["terminal"] => tr("Terminal öffnen"),
         ["spawn", "orbit-sysmon"] => tr("Taskmanager öffnen"),
         ["close"] => tr("Fenster schließen"),
+        ["switch-window", "next"] => tr("Zum zuletzt benutzten Fenster wechseln"),
+        ["switch-window", "previous"] => tr("Fenster in umgekehrter Reihenfolge wechseln"),
         ["fullscreen"] => tr("Vollbild ein/aus"),
         ["maximize"] => tr("Fenster maximieren"),
         ["minimize"] => tr("Fenster minimieren"),
@@ -557,7 +562,9 @@ mod tests {
             assert!(action.parse::<orbit_ipc::Action>().is_ok(), "{action}");
             assert_ne!(action_label(action), action);
         }
-        assert_eq!(row(&rows, "close").combos.len(), 2);
+        // Super+Q, Super+Shift+Q and Alt+F4.
+        assert_eq!(row(&rows, "close").combos.len(), 3);
+        assert_eq!(row(&rows, "switch-window next").combos.len(), 1);
         assert_eq!(row(&rows, "terminal").label, "Terminal öffnen");
         assert_eq!(
             row(&rows, "move-to-desktop 3").label,
@@ -712,7 +719,14 @@ mod tests {
     fn disable_switches_defaults_off_and_drops_own_entries() {
         let f = file(&[("Super+x", "close")]);
         let f = after(&f, &disable(&f, "close"));
-        assert_eq!(f, file(&[("Super+q", "none"), ("Super+Shift+q", "none")]));
+        assert_eq!(
+            f,
+            file(&[
+                ("Super+q", "none"),
+                ("Super+Shift+q", "none"),
+                ("Alt+F4", "none")
+            ])
+        );
         assert!(row(&rows(&f), "close").combos.is_empty());
     }
 }

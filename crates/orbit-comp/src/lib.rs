@@ -42,6 +42,7 @@ pub mod screenshot;
 pub mod settings;
 pub mod state;
 pub mod swipe;
+pub mod switcher;
 pub mod tablet;
 pub mod toolkits;
 pub mod touch;

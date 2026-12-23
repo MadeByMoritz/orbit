@@ -44,6 +44,9 @@ fn index_arg(cmd: &str, prefix: &str) -> Option<usize> {
     cmd.strip_prefix(prefix)?.parse().ok()
 }
 
+/// The window of StarSync, which also sends files to the phone.
+const STARSYNC: &str = "/usr/bin/starsync";
+
 impl Files {
     pub(crate) fn picked(&self, rt: &mut Runtime, wi: usize) -> Vec<Picked> {
         let dir = self.path_of_tab(wi);
@@ -249,6 +252,26 @@ impl Files {
                     let _ = rt.spawn(move || child.wait(), |_, _| {});
                 }
                 Err(e) => self.message(rt, "dialog-error", text::err_bluetooth(), &e.to_string()),
+            }
+            return;
+        }
+        if cmd == "phone-send" {
+            let files = self
+                .picked(rt, wi)
+                .into_iter()
+                .map(|p| p.path.into_os_string());
+            // StarSync says in a notification how each file fared, and
+            // opens its window when no phone is connected.
+            let sent = std::process::Command::new(STARSYNC)
+                .arg("--send")
+                .args(files)
+                .stdin(std::process::Stdio::null())
+                .spawn();
+            match sent {
+                Ok(mut child) => {
+                    let _ = rt.spawn(move || child.wait(), |_, _| {});
+                }
+                Err(e) => self.message(rt, "dialog-error", text::err_phone(), &e.to_string()),
             }
             return;
         }
@@ -690,6 +713,8 @@ impl Files {
                 } else {
                     self.receivers.clone()
                 },
+                phone: picked.iter().all(|p| !p.dir_like)
+                    && std::path::Path::new(STARSYNC).exists(),
             }
         } else {
             Target::Background

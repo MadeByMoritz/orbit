@@ -239,6 +239,9 @@ pub enum Target {
         apps: Vec<AppChoice>,
         /// Bluetooth devices the files can be sent to.
         devices: Vec<Device>,
+        /// StarSync is installed and only files are picked: they can go to
+        /// the phone.
+        phone: bool,
     },
     /// Free space of the view.
     Background,
@@ -270,6 +273,7 @@ pub fn view_menu(s: &MenuState, t: &Target) -> Vec<MenuItem> {
                 bookmarked,
                 apps,
                 devices,
+                phone,
             },
             false,
         ) => {
@@ -307,6 +311,9 @@ pub fn view_menu(s: &MenuState, t: &Target) -> Vec<MenuItem> {
                     })
                     .collect();
                 items.push(MenuItem::submenu(text::m_bluetooth_send(), to));
+            }
+            if *phone {
+                items.push(act(text::m_phone_send(), "phone-send").icon("phone"));
             }
             if *folder {
                 items.push(act(text::m_open_in_tab(), "open-in-tab").icon("tab-new"));
@@ -457,6 +464,7 @@ mod tests {
                 bookmarked,
                 apps: Vec::new(),
                 devices: Vec::new(),
+                phone: false,
             };
             commands(&view_menu(&s, &t)).iter().any(|c| c == cmd)
         };
@@ -474,6 +482,7 @@ mod tests {
             bookmarked: false,
             apps: Vec::new(),
             devices: Vec::new(),
+            phone: false,
         };
         let c = commands(&view_menu(&s, &t));
         assert!(c.contains(&"restore".to_owned()));
@@ -503,10 +512,13 @@ mod tests {
                     name: "Telefon & Co".into(),
                     icon: None,
                 }],
+                phone: true,
             },
         );
         assert_eq!(file[0].label(), "Öffnen mit Bild & Ton");
         assert!(commands(&file).iter().all(|c| c != "open-in-tab"));
+        // With StarSync the files can go to the phone; a folder cannot.
+        assert!(commands(&file).contains(&"phone-send".to_owned()));
         let sends = |items: &[MenuItem]| {
             items
                 .iter()
@@ -521,10 +533,12 @@ mod tests {
                 bookmarked: false,
                 apps: Vec::new(),
                 devices: Vec::new(),
+                phone: false,
             },
         );
         assert!(commands(&folder).contains(&"open-in-tab".to_owned()));
         assert!(!sends(&folder));
+        assert!(!commands(&folder).contains(&"phone-send".to_owned()));
     }
 
     #[test]

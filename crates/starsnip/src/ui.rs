@@ -74,14 +74,29 @@ enum View {
 }
 
 /// Command and label of the buttons below the picture.
-const TOOLS: [(&str, &str); 6] = [
+const TOOLS: [(&str, &str); 7] = [
     ("new", mark("&Neu")),
     ("copy", mark("&Kopieren")),
     ("save", mark("&Speichern unter …")),
     ("open", mark("Ö&ffnen")),
     ("folder", mark("&Ordner zeigen")),
+    ("phone", mark("Ans &Telefon")),
     ("delete", mark("&Löschen")),
 ];
+
+/// The window of StarSync, which also sends files to the phone.
+const STARSYNC: &str = "/usr/bin/starsync";
+
+/// The buttons there are on this computer: the one for the phone only
+/// with StarSync.
+fn tools() -> Vec<(&'static str, &'static str)> {
+    let phone = Path::new(STARSYNC).exists();
+    TOOLS
+        .iter()
+        .copied()
+        .filter(|t| t.0 != "phone" || phone)
+        .collect()
+}
 
 struct Snip {
     tx: Sender<Event>,
@@ -267,7 +282,7 @@ fn build_shown(app: &mut App) -> Shown {
     );
     let status = app.add_child(foot, Label::paragraph("").style(LabelStyle::Dim));
     let bar = app.add_child(foot, Wrap::new().spacing(gap));
-    let buttons = TOOLS
+    let buttons = tools()
         .iter()
         .map(|(_, label)| app.add_child(bar, Button::new(tr(label))))
         .collect();
@@ -351,8 +366,12 @@ impl Snip {
         let tx = self.tx.clone();
         rt.on_action(win, move |_, a: Action| match a.kind {
             ActionKind::Clicked => {
-                if let Some(i) = buttons.iter().position(|b| *b == a.source) {
-                    tx.send(Event::Command(TOOLS[i].0));
+                let command = buttons
+                    .iter()
+                    .position(|b| *b == a.source)
+                    .and_then(|i| tools().get(i).map(|t| t.0));
+                if let Some(command) = command {
+                    tx.send(Event::Command(command));
                 }
             }
             ActionKind::Menu(c) => {
@@ -577,6 +596,26 @@ impl Snip {
                 let dir = path.parent().unwrap_or(Path::new("/"));
                 Event::Opened(starsnip::open_with_default(dir, "inode/directory"))
             }),
+            ("phone", Some(path)) => {
+                // StarSync says in a notification of its own how the file
+                // fared, and shows its window when no phone is connected.
+                let sent = std::process::Command::new(STARSYNC)
+                    .arg("--send")
+                    .arg(&path)
+                    .stdin(std::process::Stdio::null())
+                    .spawn();
+                self.message = Some(
+                    match sent {
+                        Ok(mut child) => {
+                            let _ = rt.spawn(move || child.wait(), |_, _| {});
+                            tr("Das Bildschirmfoto geht ans Telefon.")
+                        }
+                        Err(_) => tr("StarSync konnte nicht gestartet werden."),
+                    }
+                    .to_owned(),
+                );
+                self.refresh(rt);
+            }
             ("delete", Some(path)) => {
                 self.busy = true;
                 self.refresh(rt);

@@ -786,6 +786,12 @@ pub fn m_other_app() -> &'static str {
 pub fn err_bluetooth() -> &'static str {
     tr("Die Dateien konnten nicht gesendet werden.")
 }
+pub fn err_phone() -> &'static str {
+    tr("StarSync konnte nicht gestartet werden.")
+}
+pub fn m_phone_send() -> &'static str {
+    tr("Ans &Telefon senden")
+}
 pub fn m_bluetooth_send() -> &'static str {
     tr("Per &Bluetooth senden")
 }

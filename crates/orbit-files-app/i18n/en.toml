@@ -347,6 +347,8 @@ Options:
 "Eigenschaften von {objekte}" = "Properties of {objekte}"
 "Dateien" = "Files"
 "Per &Bluetooth senden" = "Send by &Bluetooth"
+"Ans &Telefon senden" = "Send to the &phone"
+"StarSync konnte nicht gestartet werden." = "StarSync could not be started."
 "Die Dateien konnten nicht gesendet werden." = "The files could not be sent."
 "Für Dateien der Art {typ} fehlt ein Programm." = "There is no program for files of type {typ}."
 "Telefon" = "Phone"

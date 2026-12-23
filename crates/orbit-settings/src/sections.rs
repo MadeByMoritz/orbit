@@ -296,7 +296,10 @@ impl Default for Panel {
             show_search: true,
             show_desktops: true,
             task_titles: true,
-            tray: Vec::new(),
+            // The phone belongs to the desktop like the battery does: the
+            // symbol of StarSync is in the bar while a phone is connected,
+            // unless the user moves it behind the arrow.
+            tray: vec!["starsync".to_owned()],
             battery_percent: false,
             week_starts: WeekStart::Monday,
         }

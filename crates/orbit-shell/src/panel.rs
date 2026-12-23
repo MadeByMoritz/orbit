@@ -475,18 +475,38 @@ fn menu_items(rows: &[MenuRow]) -> Vec<MenuItem> {
         .collect()
 }
 
+/// The label of an entry of a program's menu as the menu here wants it.
+/// The label arrives as plain text with its key apart: an underscore or an
+/// ampersand in it is part of a name, and the key gets the mark of the kit.
+fn tray_label(label: &str, mnemonic: Option<char>) -> String {
+    let mut out = String::with_capacity(label.len() + 2);
+    let mut marked = mnemonic.is_none();
+    for c in label.chars() {
+        if c == '&' {
+            out.push_str("&&");
+            continue;
+        }
+        if !marked && mnemonic == Some(c.to_ascii_lowercase()) {
+            out.push('&');
+            marked = true;
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn tray_items(key: &str, item: &orbit_system::tray::MenuItem) -> Vec<MenuItem> {
     item.children
         .iter()
         .filter(|c| c.visible)
         .map(|c| {
+            let label = tray_label(&c.label, c.mnemonic);
             if c.separator {
                 MenuItem::separator()
             } else if !c.children.is_empty() {
-                MenuItem::submenu(&c.label, tray_items(key, c))
+                MenuItem::submenu(&label, tray_items(key, c))
             } else {
                 let cmd = format!("tray:{key}:{}", c.id);
-                let label = c.label.replace('_', "");
                 match c.toggle {
                     orbit_system::tray::Toggle::Check(v) | orbit_system::tray::Toggle::Radio(v) => {
                         MenuItem::check(&label, &cmd, v.unwrap_or(false)).enabled(c.enabled)
@@ -3977,5 +3997,22 @@ trait ChargingHint {
 impl ChargingHint for PowerState {
     fn on_battery_is_charging(&self, b: &orbit_system::power::Battery) -> bool {
         !self.on_battery && matches!(b.state, orbit_system::power::BatteryState::Charging)
+    }
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::tray_label;
+
+    #[test]
+    fn a_tray_label_keeps_its_underscores_and_ampersands() {
+        assert_eq!(tray_label("x86_64 · 100 %", None), "x86_64 · 100 %");
+        assert_eq!(
+            tray_label("Bildschirm zeigen", Some('b')),
+            "&Bildschirm zeigen"
+        );
+        assert_eq!(tray_label("Open & close", Some('c')), "Open && &close");
+        // A key that is not in the text marks nothing.
+        assert_eq!(tray_label("Quit", Some('x')), "Quit");
     }
 }

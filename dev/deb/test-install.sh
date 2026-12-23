@@ -151,19 +151,26 @@ check "jede Quelle aus pinkstaros.sources liefert Zeit (inkl. NTS)" 'grep -q "^s
 # would leave the authenticated source without an IPv4 address, and next to
 # an authenticated source chrony selects no other.
 check "alle Quellen aus pinkstaros.sources zusammen stellen die Uhr (ohne IPv6)" 'set --; while read -r line; do case "$line" in server*) set -- "$@" "$line";; esac; done </etc/chrony/sources.d/pinkstaros.sources; timeout 80 chronyd -4 -Q -t 45 "$@" 2>&1 | grep -q "System clock wrong by"'
+check "Uhr-Rettung: Programm, Dienst, Zeitgeber aktiviert, Auslöser für NetworkManager, chrony-Einstellung" 'test -x /usr/libexec/orbit-clock-rescue && test -f /usr/lib/systemd/system/orbit-clock-rescue.service && test "$(systemctl is-enabled orbit-clock-rescue.timer)" = enabled && test -x /usr/lib/NetworkManager/dispatcher.d/90-orbit-clock-rescue && grep -q "^nocerttimecheck 1" /etc/chrony/conf.d/pinkstaros.conf'
+# The clock of the container is right: a name server accepts it and nothing
+# is to be moved.
+check "Uhr-Rettung im Probelauf: ein Nameserver nimmt die Uhr an, nichts wird gestellt" 'test -z "$(/usr/libexec/orbit-clock-rescue --dry-run)"'
+check "Uhr-Rettung: Server mit falschem Namen zählt nicht" 'test -z "$(/usr/libexec/orbit-clock-rescue --dry-run --server 1.1.1.1#falsch.example.org)"'
+check "Komet: Prompt-Haken steht einmal in /etc/bash.bashrc, Sicherung daneben" 'test "$(grep -c " # orbit-komet-su$" /etc/bash.bashrc)" = 1 && test -f /etc/bash.bashrc.before-orbit-komet && bash -n /etc/bash.bashrc'
 in_ct sh -c 'resolvectl status; cat /etc/chrony/sources.d/pinkstaros.sources' >"$OUT/dns-time.txt" 2>&1 || true
 
 say "== Entfernen"
 PKGS=$(pkg_names n | tr '\n' ' ')
 check "apt remove" "DEBIAN_FRONTEND=noninteractive apt-get remove -y $PKGS"
 check "nach remove: Programme weg, Conffiles bleiben" 'test ! -e /usr/bin/orbit-comp && test ! -e /usr/share/icons/PinkStarOS && test -f /etc/pinkstaros/greeter.toml && test -f /etc/chrony/sources.d/pinkstaros.sources'
+check "nach remove: Prompt-Haken wieder aus /etc/bash.bashrc" '! grep -q "orbit-komet-su" /etc/bash.bashrc && cmp -s /etc/bash.bashrc /etc/bash.bashrc.before-orbit-komet'
 check "nach remove: Alternative und DNS-Drop-in weg" '! update-alternatives --query x-cursor-theme 2>/dev/null | grep -q pinkstaros && test ! -e /usr/lib/systemd/resolved.conf.d/50-pinkstaros-dns.conf'
 check "dpkg --purge" "dpkg --purge $PKGS"
 check "nach purge: nichts mehr im dpkg-Bestand" 'test -z "$(dpkg -l "orbit-*" 2>/dev/null | grep "^[a-z][a-z] ")"'
 in_ct sh -c 'find / -xdev \( -path /proc -o -path /sys -o -path /root/n -o -path /root/next \) -prune -o \( -iname "*pinkstar*" -o -iname "*orbit*" \) -print 2>/dev/null' >"$OUT/leftovers.txt" || true
 say "Reste nach purge (erwartet: Benutzer orbit-greeter samt /var/lib, Testdateien):"
 sed 's/^/  /' "$OUT/leftovers.txt" | tee -a "$REPORT"
-check "nach purge: /etc/pinkstaros und chrony-Quelle weg" 'test ! -e /etc/pinkstaros && test ! -e /etc/chrony/sources.d/pinkstaros.sources'
+check "nach purge: /etc/pinkstaros und chrony-Quelle weg" 'test ! -e /etc/pinkstaros && test ! -e /etc/chrony/sources.d/pinkstaros.sources && test ! -e /etc/chrony/conf.d/pinkstaros.conf'
 
 if [ -n "$DEBS_NEXT" ]; then
     say "== Upgrade N -> N+1"

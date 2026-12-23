@@ -91,7 +91,7 @@ sobald es sie gibt, etwa `packaging/<app>/pinkstaros-*.desktop` nach
 | `orbit-defaults` | DNS, Zeit, Standard-Cursor | `path:assets/cursors` |
 | `orbit-desktop` | Metapaket | immer |
 | `orbit-session` | `orbit-session`, `/usr/share/wayland-sessions/pinkstaros.desktop`, `/etc/xdg/pinkstaros/session.toml` | `bin:orbit-session path:packaging/session` |
-| `orbit-netd` | `/usr/libexec/orbit-netd`, D-Bus-Aktivierung und -Regeln, polkit-Aktionen, Unit (aus `packaging/netd`); zieht `systemd-resolved` nach | `bin:orbit-netd path:packaging/netd` |
+| `orbit-netd` | `/usr/libexec/orbit-netd`, D-Bus-Aktivierung und -Regeln, polkit-Aktionen, Unit (aus `packaging/netd`); zieht `systemd-resolved` nach. Dazu `/usr/libexec/orbit-clock-rescue` mit `orbit-clock-rescue.service`, dem aktivierten `orbit-clock-rescue.timer` (einmal 45 s nach dem Start) und dem Auslöser `/usr/lib/NetworkManager/dispatcher.d/90-orbit-clock-rescue`: stellt eine Uhr, die hinter den Zertifikaten aller Nameserver liegt, auf den Beginn des jüngsten Zertifikats vor (siehe `crates/orbit-clock`) | `bin:orbit-netd bin:orbit-clock-rescue path:packaging/netd` |
 | `orbit-polkit-agent` | `orbit-polkit-agent` | `bin:orbit-polkit-agent` |
 | `orbit-files` | `orbit-files`, `pinkstaros-files.desktop`, `pinkstaros-mimeapps.list` (aus `packaging/files`) | `bin:orbit-files` |
 | `orbit-settings` | `orbit-settings`, Helfer `orbit-admin` für Änderungen mit Administratorrechten | `bin:orbit-settings`, `bin:orbit-admin` |
@@ -128,6 +128,12 @@ Debian-Dienste, die der Desktop über D-Bus anspricht: `network-manager`,
 `dbus-user-session`, `libpam-systemd`, `xdg-user-dirs`, `shared-mime-info`,
 `hicolor-icon-theme`, `fontconfig`, `chrony`.
 `orbit-komet` stellt sich als `x-terminal-emulator` ein.
+Beim Einrichten trägt es mit `/usr/share/orbit/komet/install-su.sh` eine Zeile in
+`/etc/bash.bashrc` ein (Sicherung der ersten Fassung: `/etc/bash.bashrc.before-orbit-komet`),
+die `/usr/share/orbit/komet/su.bash` lädt: Eine Bash, die aus der Shell von Komet heraus
+gestartet wird (`su`, `sudo`, `bash`), behält dessen Prompt. Beim Entfernen des Pakets
+verschwindet die Zeile wieder. `/etc/bash.bashrc` gehört dem Paket `bash`; ändert Debian
+die Datei einmal, fragt dpkg beim Update von `bash`, welche Fassung bleiben soll.
 
 `Recommends`: `bluez-obexd`, `iio-sensor-proxy`, `libspa-0.2-bluetooth`,
 `pipewire-alsa`, `rtkit`, `switcheroo-control`, `systemd-resolved`,
@@ -149,6 +155,7 @@ Alles als Drop-in, überschreibbar:
 |---|---|---|
 | `/usr/lib/systemd/resolved.conf.d/50-pinkstaros-dns.conf` | DNS over TLS (`DNSOverTLS=yes`, `Domains=~.`) über `85.121.53.68`/`2a06:a880:4:85c0::1` `#1.dns.frankfurt.moritzlabs.de` und `46.34.3.46`/`2a12:bec4:1821:13::a` `#2.dns.amsterdam.moritzlabs.de` | gleichnamige Datei in `/etc/systemd/resolved.conf.d/` (leer oder Link auf `/dev/null` schaltet ab) |
 | `/etc/chrony/sources.d/pinkstaros.sources` (Conffile) | `server 2.ntp.moritzlabs.de iburst`, `server nts.moritzlabs.de iburst nts` (derselbe Rechner wie `1.ntp.moritzlabs.de`; chrony nutzt eine Adresse nur einmal, eine eigene Zeile für `1.ntp` nähme der NTS-Quelle die IPv4-Adresse) | Datei ändern oder löschen, `chronyc reload sources` |
+| `/etc/chrony/conf.d/pinkstaros.conf` (Conffile) | `nocerttimecheck 1`: beim ersten Stellen der Uhr nach einem Start prüft chrony die Daten des NTS-Zertifikats nicht (Kette und Name schon), damit ein Rechner ohne brauchbare Uhr die Zeit überhaupt bekommt | Datei ändern oder löschen, `systemctl restart chrony` |
 | Alternative `x-cursor-theme` → `/usr/share/pinkstaros/defaults/cursor.theme` (Priorität 95, über Adwaita mit 90) | Standard-Cursor PinkStarOS | `update-alternatives --config x-cursor-theme` |
 
 Kvantum: In trixie ist `qt-style-kvantum` (1.1.4-3) das eigentliche Paket

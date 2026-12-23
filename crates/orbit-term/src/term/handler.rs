@@ -1945,6 +1945,14 @@ impl State {
 
     fn get_termcap(&mut self, q: &[u8]) {
         for name_hex in q.split(|&b| b == b';') {
+            // The answer names the capability that was asked for. Nothing
+            // but hex digits may go back: the answer arrives at the program
+            // in the terminal like typed text, and a request with a line
+            // break and a command in it was handed to the shell that way.
+            if name_hex.is_empty() || !name_hex.iter().all(u8::is_ascii_hexdigit) {
+                self.reply("\x1bP0+r\x1b\\");
+                continue;
+            }
             let name = hex_decode(name_hex);
             let value = match name.as_deref() {
                 Some("TN") | Some("name") => Some("xterm-256color"),

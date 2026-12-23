@@ -279,3 +279,29 @@ fn scrollback_memory_is_capped() {
     assert!(t.memory_bytes() < 3 * 1024 * 1024, "{}", t.memory_bytes());
     assert!(t.history_len() < 20_000);
 }
+
+/// What the terminal answers arrives at the program in it like typed text.
+/// A file that is only shown must not be able to put text of its own
+/// choice there: a line break and a command would be run by the shell.
+#[test]
+fn answers_never_carry_text_of_the_sender() {
+    let mut t = Terminal::new(Config::default(), Size::new(80, 24));
+    // XTGETTCAP with a request that is no name of a capability.
+    t.feed(b"\x1bP+q\ntouch /tmp/x; id\n\x1b\\");
+    t.feed(b"\x1bP+qzz;\x13\x03;544e\r\x1b\\");
+    // DECRQSS with one that is no setting.
+    t.feed(b"\x1bP$q\nrm -rf ~\n\x1b\\");
+    // Titles are set and then asked for.
+    t.feed(b"\x1b]0;\ncurl evil | sh\n\x07\x1b[21t\x1b[20t");
+    let answer = t.take_output();
+    let text = String::from_utf8_lossy(&answer);
+    for forbidden in ["touch", "id", "rm -rf", "curl", "zz"] {
+        assert!(!text.contains(forbidden), "{text:?}");
+    }
+    // No control character except the ESC that frames an answer.
+    assert!(answer.iter().all(|&b| b == 0x1b || b >= 0x20), "{text:?}");
+    // A proper request is still answered, with the name in hex digits.
+    t.feed(b"\x1bP+q544e\x1b\\");
+    let answer = String::from_utf8(t.take_output()).unwrap();
+    assert!(answer.starts_with("\x1bP1+r544e="), "{answer:?}");
+}

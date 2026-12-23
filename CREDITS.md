@@ -36,6 +36,14 @@ in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES).
 Die Städte und ihre Zeitzonen in `crates/orbit-timezone/data/towns.bin` stammen
 aus [GeoNames](https://www.geonames.org/) (CC BY 4.0), gekürzt auf Ort und Zone.
 
+Die Emoji mit ihren deutschen und englischen Namen und Suchwörtern in
+`crates/orbit-emoji/data/emoji.tsv` stammen aus `emoji-test.txt` (Unicode
+Emoji 16.0) und den Annotationen von [CLDR](https://cldr.unicode.org/) 47,
+beide vom Unicode-Konsortium unter der Unicode License v3 (Copyright © 1991–2025
+Unicode, Inc.), gekürzt auf Zeichen, Gruppe, Namen und Wörter. Gezeichnet
+werden sie mit der Schrift Noto Color Emoji aus Debian (SIL OFL 1.1), die nicht
+Teil dieses Repos ist.
+
 Zur Orientierung beim Aufbau des Compositors dienten der Beispiel-Compositor
 Anvil und das Tutorial Smallvil aus dem Smithay-Repo sowie die Compositoren
 niri und cosmic-comp. Code wurde daraus nicht übernommen.

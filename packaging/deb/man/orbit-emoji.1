@@ -1,0 +1,20 @@
+.\" SPDX-License-Identifier: LicenseRef-MOL-1.0
+.TH ORBIT-EMOJI 1 2026-12-23 "PinkStarOS" "PinkStarOS desktop"
+.SH NAME
+orbit-emoji \- chooser for emoji and special characters of the PinkStarOS desktop
+.SH SYNOPSIS
+.B orbit-emoji
+.SH DESCRIPTION
+Shows emoji and special characters over the desktop, on Super+Period. Typing
+searches by German and English names. Enter or a click types the sign into the
+window that had the keyboard, whatever the keyboard layout is; Shift keeps the
+chooser open to collect several, Ctrl+C copies instead. Tab goes through the
+groups, Escape leaves.
+.PP
+The signs used last and the chosen skin tone are kept in
+.IR $XDG_STATE_HOME/pinkstaros/emoji.toml .
+Emoji are drawn with the font Noto Color Emoji (package
+.BR fonts-noto-color-emoji ).
+.SH SEE ALSO
+.BR orbitctl (1),
+.BR orbit-clipboard (1)

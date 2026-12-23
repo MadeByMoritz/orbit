@@ -162,6 +162,8 @@ pub struct App {
     pub keymaps: Vec<String>,
     /// Keyboard focus is on this client's surface.
     pub keyboard_focus: bool,
+    /// The surface of this client that has the keyboard.
+    pub entered: Option<wl_surface::WlSurface>,
     /// Keys received as (key, pressed).
     pub keys: Vec<(u32, bool)>,
     /// Pointer focus is on this client's surface.
@@ -223,8 +225,14 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                 app.keymaps
                     .push(String::from_utf8_lossy(&text).into_owned());
             }
-            wl_keyboard::Event::Enter { .. } => app.keyboard_focus = true,
-            wl_keyboard::Event::Leave { .. } => app.keyboard_focus = false,
+            wl_keyboard::Event::Enter { surface, .. } => {
+                app.keyboard_focus = true;
+                app.entered = Some(surface);
+            }
+            wl_keyboard::Event::Leave { .. } => {
+                app.keyboard_focus = false;
+                app.entered = None;
+            }
             wl_keyboard::Event::Key { key, state, .. } => app.keys.push((
                 key,
                 matches!(
@@ -466,6 +474,42 @@ impl Window {
         self.surface = surface;
         self.xdg = xdg;
         popup
+    }
+
+    /// Put a layer over the windows that demands the keyboard, as the
+    /// choosers of the shell do (clipboard, emoji), in the top left corner
+    /// and the size of the window. Drawing stays with the window.
+    pub fn open_chooser(
+        &mut self,
+    ) -> (
+        wl_surface::WlSurface,
+        zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
+    ) {
+        let qh = self.queue.handle();
+        let (Some(compositor), Some(shell)) =
+            (self.app.compositor.clone(), self.app.layer_shell.clone())
+        else {
+            panic!("globals missing");
+        };
+        let surface = compositor.create_surface(&qh, ());
+        let layer = shell.get_layer_surface(
+            &surface,
+            None,
+            zwlr_layer_shell_v1::Layer::Overlay,
+            "test-chooser".into(),
+            &qh,
+            (),
+        );
+        layer.set_size(400, 300);
+        layer.set_anchor(zwlr_layer_surface_v1::Anchor::Top | zwlr_layer_surface_v1::Anchor::Left);
+        layer.set_keyboard_interactivity(zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive);
+        surface.commit();
+        self.app.configured = false;
+        self.wait_configured();
+        let window = std::mem::replace(&mut self.surface, surface.clone());
+        self.draw([40, 40, 90, 255]);
+        self.surface = window;
+        (surface, layer)
     }
 
     /// Attach a 400×300 buffer of one colour (ARGB8888 in memory order BGRA).

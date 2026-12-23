@@ -69,6 +69,11 @@ pub enum Request {
     /// A key of a keyboard on the screen goes down or up. `code` is that of
     /// the kernel (`KEY_A` is 30). Refused while the session is locked.
     Key { code: u32, pressed: bool },
+    /// Type this text into the window that has the keyboard, whatever the
+    /// keyboard layout is: the chooser of emoji and characters hands its
+    /// choice over this way. At most 64 characters, none of them a control
+    /// character. Refused while the session is locked.
+    Type { text: String },
     /// Headless tests only: type a key combination like `Super+Left`;
     /// `Super-down` and `Super-up` only press or release.
     InjectKey { combo: String },

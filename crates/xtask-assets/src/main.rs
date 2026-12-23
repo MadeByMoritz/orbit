@@ -6,6 +6,7 @@
 
 mod compose;
 mod cursors;
+mod emoji;
 mod error;
 mod icons;
 mod raster;
@@ -29,10 +30,12 @@ commands:
   theme     build both and merge them into dist/theme/
   themes    build the GTK 3, GTK 4 and Kvantum themes into dist/themes/
   towns     pack the towns and their time zones for orbit-timezone
+  emoji     pack the emoji and their names for orbit-emoji
   help      show this text
 
 --preview also writes contact sheets as PNG next to the output
---from names the list of GeoNames for `towns` (cities15000.txt)
+--from names the list of GeoNames for `towns` (cities15000.txt), and for
+  `emoji` the directory with emoji-test.txt and the annotations of CLDR
 --root names the repository; otherwise it is the one around the current directory";
 
 /// A file that tells this repository from any other directory.
@@ -75,6 +78,10 @@ fn main() -> Result<()> {
         Some("towns") => {
             let from = from.ok_or_else(|| Error::new("towns wants --from cities15000.txt"))?;
             towns::build(&root, &from)
+        }
+        Some("emoji") => {
+            let from = from.ok_or_else(|| Error::new("emoji wants --from DIRECTORY"))?;
+            emoji::build(&root, &from)
         }
         Some(other) => Err(Error::new(format!("unknown command `{other}`\n\n{USAGE}"))),
         None => Err(Error::new(USAGE)),

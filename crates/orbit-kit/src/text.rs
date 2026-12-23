@@ -34,6 +34,9 @@ pub const SERIF_FAMILY: &str = "Moritz Rhythm";
 /// The font behind the others: other scripts, mathematics and symbols. It
 /// is not compiled in but comes with the fonts of the system.
 pub const FALLBACK_FAMILY: &str = "Moritz Groove";
+/// Emoji in colour, from Debian's `fonts-noto-color-emoji`. The Moritz
+/// fonts have none; the symbols Moritz Groove has (❤, ✈, ★) stay its own.
+pub const EMOJI_FAMILY: &str = "Noto Color Emoji";
 const RHYTHM: [&[u8]; 4] = [
     include_bytes!("../../../assets/fonts/MoritzRhythm-Regular.ttf"),
     include_bytes!("../../../assets/fonts/MoritzRhythm-Italic.ttf"),
@@ -110,6 +113,23 @@ impl FontSpec {
     /// Whether this spec selects the display face, see [`Self::display`].
     pub const fn is_display(&self) -> bool {
         !self.mono && self.weight % 100 == 1
+    }
+
+    /// Emoji as pictures in colour, also those characters that are drawn
+    /// as plain signs in running text (❤, ✈). For places that show emoji
+    /// on purpose, like a chooser. Marked by a reserved weight like
+    /// [`Self::display`].
+    pub const fn emoji(size: f32) -> Self {
+        Self {
+            mono: false,
+            weight: 404,
+            size,
+        }
+    }
+
+    /// Whether this spec selects the emoji font, see [`Self::emoji`].
+    pub const fn is_emoji(&self) -> bool {
+        !self.mono && self.weight == 404
     }
 
     /// Height of one line box in logical pixels.
@@ -200,7 +220,8 @@ pub struct GrooveFirst {
 
 impl GrooveFirst {
     pub fn new() -> Self {
-        let mut common = vec![FALLBACK_FAMILY];
+        // Emoji come in colour before any other font offers them in grey.
+        let mut common = vec![FALLBACK_FAMILY, EMOJI_FAMILY];
         common.extend_from_slice(PlatformFallback.common_fallback());
         Self { common }
     }
@@ -328,6 +349,8 @@ impl TextRenderer {
                 (SERIF_FAMILY, &[400, 700][..], font.weight / 100 * 100)
             } else if font.is_display() {
                 (DISPLAY_FAMILY, &[400, 700][..], font.weight - 1)
+            } else if font.is_emoji() {
+                (EMOJI_FAMILY, &[400][..], 400)
             } else {
                 (UI_FAMILY, &[500, 600, 700][..], font.weight)
             };
@@ -362,6 +385,22 @@ impl TextRenderer {
     }
 
     /// Width of a single line of text in logical pixels.
+    /// How many glyphs `text` takes in `font`, or `None` while no font at
+    /// hand has one of its characters. An emoji made of several characters
+    /// is one glyph in a font that knows it, and its parts in a row in one
+    /// that does not; so a chooser can leave out what would not look right.
+    pub fn glyph_count(&mut self, text: &str, font: FontSpec) -> Option<usize> {
+        let line = self.line(text, font, None, 1.0);
+        let mut count = 0;
+        for run in line.buffer.layout_runs() {
+            if run.glyphs.iter().any(|g| g.glyph_id == 0) {
+                return None;
+            }
+            count += run.glyphs.len();
+        }
+        Some(count)
+    }
+
     pub fn measure(&mut self, text: &str, font: FontSpec) -> f32 {
         if text.is_empty() {
             return 0.0;
@@ -829,6 +868,15 @@ mod tests {
         assert_eq!(m.key, None);
         let m = Mnemonic::parse("&Über");
         assert_eq!(m.key, Some(('ü', 0, 2)));
+    }
+
+    #[test]
+    fn glyphs_are_counted_and_a_missing_one_is_told() {
+        let mut text = TextRenderer::new();
+        assert_eq!(text.glyph_count("abc", FontSpec::ui(14.0)), Some(3));
+        assert_eq!(text.glyph_count("", FontSpec::ui(14.0)), Some(0));
+        // A private-use character has a glyph in no font.
+        assert_eq!(text.glyph_count("a\u{F8FF}", FontSpec::ui(14.0)), None);
     }
 
     #[test]

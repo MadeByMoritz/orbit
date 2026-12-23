@@ -138,6 +138,7 @@ pub fn defaults() -> Vec<(String, String)> {
         ("Super+l", "lock"),
         ("Super+k", "emit cast-menu"),
         ("Super+v", "emit clipboard-menu"),
+        ("Super+period", "spawn orbit-emoji"),
         ("Super+plus", "zoom in"),
         ("Super+KP_Add", "zoom in"),
         ("Super+minus", "zoom out"),
@@ -232,6 +233,7 @@ pub fn action_label(action: &str) -> String {
     let fixed = match words.as_slice() {
         ["terminal"] => tr("Terminal öffnen"),
         ["spawn", "orbit-sysmon"] => tr("Taskmanager öffnen"),
+        ["spawn", "orbit-emoji"] => tr("Emoji und Zeichen einfügen"),
         ["close"] => tr("Fenster schließen"),
         ["switch-window", "next"] => tr("Zum zuletzt benutzten Fenster wechseln"),
         ["switch-window", "previous"] => tr("Fenster in umgekehrter Reihenfolge wechseln"),

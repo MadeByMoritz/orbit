@@ -40,6 +40,7 @@ Es gibt einen Zweig, `main`. Ältere Zweige sind eingearbeitet und gelöscht.
 | Farben und HDR | `orbit-comp/src/colour` | HDR10 (PQ, BT.2020) und ICC-Profile je Bildschirm, `wp_color_management_v1` für Programme |
 | Bedienhilfen | `orbit-comp/src/access.rs`, `orbit-osk`, `orbit-kit/src/speech.rs` | Lupe, Farbfilter, Tastenhilfen, Bildschirmtastatur, Vorlesen ([KIT.md](KIT.md)) |
 | Zwischenablage | `orbit-clipboard` | bleibt nach dem Ende eines Programms, Verlauf auf Super+V, nur im Arbeitsspeicher |
+| Emoji und Zeichen | `orbit-emoji`, `orbit-comp/src/typing.rs` | Auswahl auf Super+Punkt: Suche nach deutschen und englischen Namen, Hauttöne, zuletzt Benutztes. Das Gewählte tippt der Compositor ins Fenster davor (`orbitctl type`), bei jeder Tastaturbelegung. Tabelle der Emoji neu packen mit `xtask-assets emoji`, Sonderzeichen von Hand in `data/signs.tsv` |
 | Gemeinsames Aussehen | `orbit-look`, `orbit-comp/src/toolkits.rs` | Graphit oder OLED-Schwarz, hoher Kontrast, Akzentfarbe; weitergereicht an GTK, Qt und X11, ebenso Proxy und Doppelklick |
 | Sprache | `orbit-i18n` | [I18N.md](I18N.md) |
 | Themen, Icons, Schriften | `assets/`, `xtask-assets` | [THEMES.md](THEMES.md), [COLORS.md](COLORS.md) |

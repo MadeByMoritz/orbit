@@ -18,6 +18,7 @@ Befehle:
                             enable | disable | mirror <name|off>
   action <aktion...>        Eine Aktion ausführen, z. B. 'action desktop 2'
   screenshot <datei> [name] Das Bild eines Bildschirms als PNG speichern
+  type <text>               Text ins aktive Fenster tippen, bei jeder Belegung
   inject-key <tasten>       Nur ohne Bildschirm: eine Tastenkombination tippen
   inject-pointer <x> <y> [left|middle|right | scroll <n>]
                             Nur ohne Bildschirm: Zeiger bewegen, klicken, scrollen
@@ -96,6 +97,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 presented: false,
             }
         }
+        "type" => Request::Type {
+            text: rest.first().ok_or(tr("type braucht einen Text"))?.clone(),
+        },
         "inject-key" => Request::InjectKey {
             combo: rest
                 .first()

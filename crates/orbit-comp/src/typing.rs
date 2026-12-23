@@ -151,6 +151,95 @@ impl Comp {
         self.handle_key(Keycode::new(code + XKB_OFFSET), state, InputTime::now());
         Ok(())
     }
+
+    /// Types `text` into the window that has the keyboard, whatever the
+    /// layout is. For the moment of the typing the keyboard gets a layout
+    /// of its own in which every character of the text has a key; then the
+    /// layout of the user is back. Programs take the characters as typed.
+    pub fn type_text(&mut self, text: &str) -> Result<(), String> {
+        if self.lock.is_locked() || self.greeter {
+            return Err("the session is locked".into());
+        }
+        let chars: Vec<char> = text.chars().collect();
+        if chars.is_empty() || chars.len() > TYPED_AT_ONCE {
+            return Err(format!(
+                "between 1 and {TYPED_AT_ONCE} characters can be typed at once"
+            ));
+        }
+        if chars.iter().any(|c| c.is_control()) {
+            return Err("control characters are not typed".into());
+        }
+        let Some(keyboard) = self.seat.get_keyboard() else {
+            return Err("there is no keyboard".into());
+        };
+        keyboard
+            .set_keymap_from_string(self, typing_keymap(&chars))
+            .map_err(|e| format!("the layout for typing was rejected: {e:?}"))?;
+        debug!(count = chars.len(), "typing text");
+        for i in 0..chars.len() as u32 {
+            let code = Keycode::new(TYPING_FIRST + i);
+            self.handle_key(code, KeyState::Pressed, InputTime::now());
+            self.handle_key(code, KeyState::Released, InputTime::now());
+        }
+        self.apply_keyboard_settings();
+        Ok(())
+    }
+}
+
+/// How many characters [`Comp::type_text`] takes at once.
+const TYPED_AT_ONCE: usize = 64;
+/// The first key of the layout for typing, as xkb counts.
+const TYPING_FIRST: u32 = 9;
+
+/// A keyboard layout in which key `TYPING_FIRST + i` types `chars[i]` and
+/// nothing else exists: no modifiers, one level. It includes no file, so a
+/// program can read it without the layouts of the system.
+fn typing_keymap(chars: &[char]) -> String {
+    use std::fmt::Write;
+    let last = TYPING_FIRST + chars.len() as u32;
+    let mut codes = String::new();
+    let mut symbols = String::new();
+    for (i, c) in chars.iter().enumerate() {
+        let code = TYPING_FIRST + i as u32;
+        let _ = write!(codes, "<K{i}> = {code}; ");
+        // The keysym of any character is its code point after a U.
+        let _ = write!(symbols, "key <K{i}> {{ [ U{:04X} ] }}; ", *c as u32);
+    }
+    format!(
+        "xkb_keymap {{\n\
+         xkb_keycodes \"orbit-type\" {{ minimum = 8; maximum = {last}; {codes}}};\n\
+         xkb_types \"orbit-type\" {{ virtual_modifiers NumLock; \
+         type \"ONE_LEVEL\" {{ modifiers = none; map[None] = Level1; level_name[Level1] = \"Any\"; }}; }};\n\
+         xkb_compatibility \"orbit-type\" {{ }};\n\
+         xkb_symbols \"orbit-type\" {{ {symbols}}};\n\
+         }};\n"
+    )
+}
+
+#[cfg(test)]
+mod typing_tests {
+    use super::*;
+    use smithay::input::keyboard::xkb;
+
+    #[test]
+    fn the_layout_for_typing_gives_every_character_its_key() {
+        let text: Vec<char> = "a€😀\u{200d}ß".chars().collect();
+        let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+        let keymap = xkb::Keymap::new_from_string(
+            &context,
+            typing_keymap(&text),
+            xkb::KEYMAP_FORMAT_TEXT_V1,
+            xkb::KEYMAP_COMPILE_NO_FLAGS,
+        );
+        let Some(keymap) = keymap else {
+            panic!("the layout does not compile:\n{}", typing_keymap(&text));
+        };
+        let state = xkb::State::new(&keymap);
+        for (i, c) in text.iter().enumerate() {
+            let code = xkb::Keycode::new(TYPING_FIRST + i as u32);
+            assert_eq!(state.key_get_utf32(code), *c as u32, "key {i}");
+        }
+    }
 }
 
 #[cfg(test)]

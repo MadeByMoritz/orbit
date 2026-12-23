@@ -678,6 +678,7 @@ pub fn default_binding_text() -> Vec<(String, String)> {
         ("Super+l", "lock"),
         ("Super+k", "emit cast-menu"),
         ("Super+v", "emit clipboard-menu"),
+        ("Super+period", "spawn orbit-emoji"),
         ("Super+plus", "zoom in"),
         ("Super+KP_Add", "zoom in"),
         ("Super+minus", "zoom out"),

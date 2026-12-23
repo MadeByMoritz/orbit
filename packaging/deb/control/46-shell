@@ -1,4 +1,4 @@
-# requires: bin:orbit-panel bin:orbit-notifyd bin:orbit-osk bin:orbit-clipboard
+# requires: bin:orbit-panel bin:orbit-notifyd bin:orbit-osk bin:orbit-clipboard bin:orbit-emoji
 # optional: packaging/shell/*.desktop usr/share/applications/
 # optional: packaging/shell/*.service usr/share/dbus-1/services/
 Package: orbit-shell
@@ -7,6 +7,8 @@ Depends:
  ${misc:Depends},
  ${shlibs:Depends},
  orbit-compositor (= ${binary:Version}),
+Recommends:
+ fonts-noto-color-emoji,
 Conflicts:
  pinkstaros-shell,
 Replaces:
@@ -14,4 +16,5 @@ Replaces:
 Description: shell of the Orbit desktop
  orbit-panel draws the panel and start menu as a layer-shell client of the
  compositor, orbit-notifyd is the notification server
- (org.freedesktop.Notifications).
+ (org.freedesktop.Notifications). orbit-clipboard keeps what was copied,
+ orbit-emoji finds emoji and special characters and types them.

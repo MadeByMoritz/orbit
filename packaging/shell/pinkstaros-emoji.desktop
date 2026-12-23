@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Emoji and Characters
+Name[de]=Emoji und Zeichen
+Comment=Find emoji and special characters and type them (Super+Period)
+Comment[de]=Emoji und Sonderzeichen finden und eintippen (Super+Punkt)
+Exec=orbit-emoji
+Icon=face-smile
+Categories=Utility;
+Keywords=emoji;smiley;character;symbol;special;arrow;
+Keywords[de]=Emoji;Smiley;Zeichen;Sonderzeichen;Symbol;Pfeil;

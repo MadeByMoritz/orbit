@@ -524,11 +524,17 @@ impl WlrLayerShellHandler for Comp {
                 affected = Some(output.clone());
             }
         }
+        // A layer that got the keyboard by a click gives it back with its
+        // role: its surface may live on for a moment, and the keyboard
+        // would stay with something nobody sees.
+        if self.layer_focus.as_ref() == Some(surface.wl_surface()) {
+            self.layer_focus = None;
+        }
         if let Some(output) = affected {
             self.relayout(&output.name());
-            self.update_layer_focus();
             crate::backend::queue_redraw(self, &output);
         }
+        self.update_layer_focus();
     }
 }
 

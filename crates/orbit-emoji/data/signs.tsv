@@ -1,0 +1,317 @@
+9	–		Halbgeviertstrich	Gedankenstrich|bis|Strich|Bindestrich	en dash	dash|hyphen|range
+9	—		Geviertstrich	Gedankenstrich|Strich|lang	em dash	dash|long
+9	…		Auslassungspunkte	drei Punkte|Ellipse|und so weiter	ellipsis	dots|three dots
+9	„		Anführungszeichen unten	Gänsefüßchen|Zitat|Anfang|deutsch	double low quotation mark	quote|German
+9	“		Anführungszeichen oben	Gänsefüßchen|Zitat|Ende|deutsch	left double quotation mark	quote
+9	”		englisches Anführungszeichen rechts	Zitat|Ende	right double quotation mark	quote
+9	‚		einfaches Anführungszeichen unten	Zitat|halb	single low quotation mark	quote
+9	‘		einfaches Anführungszeichen oben	Zitat|halb	left single quotation mark	quote
+9	’		Apostroph	Auslassungszeichen|Hochkomma	apostrophe	right single quotation mark|quote
+9	»		Guillemet nach rechts	spitzes Anführungszeichen|Zitat|Chevron	right-pointing guillemet	angle quote|chevron
+9	«		Guillemet nach links	spitzes Anführungszeichen|Zitat|Chevron	left-pointing guillemet	angle quote|chevron
+9	›		einfaches Guillemet nach rechts	spitzes Anführungszeichen	single right-pointing guillemet	angle quote
+9	‹		einfaches Guillemet nach links	spitzes Anführungszeichen	single left-pointing guillemet	angle quote
+9	•		Aufzählungspunkt	Punkt|Liste|Bullet	bullet	list|dot
+9	·		Mittelpunkt	Mediopunkt|Punkt|Mitte	middle dot	interpunct
+9	‣		dreieckiger Aufzählungspunkt	Liste|Dreieck	triangular bullet	list
+9	◦		offener Aufzählungspunkt	Liste|Kreis	white bullet	list
+9	§		Paragraf	Gesetz|Abschnitt|Recht	section sign	law|paragraph
+9	¶		Absatzzeichen	Absatz|Pilcrow	pilcrow	paragraph
+9	†		Kreuz	gestorben|Dolch|Fußnote	dagger	died|footnote
+9	‡		Doppelkreuz	Fußnote	double dagger	footnote
+9	©		Copyright	Urheberrecht|c	copyright	c
+9	®		eingetragene Marke	registriert|r|Warenzeichen	registered	trademark|r
+9	™		Marke	Warenzeichen|tm|Trademark	trade mark	tm
+9	№		Nummer	Numero|Nr	numero	number|no
+9	¡		umgekehrtes Ausrufezeichen	spanisch	inverted exclamation mark	Spanish
+9	¿		umgekehrtes Fragezeichen	spanisch	inverted question mark	Spanish
+9	‽		Interrobang	Fragezeichen|Ausrufezeichen	interrobang	question|exclamation
+9	′		Minute	Fuß|Strich|Prime|Bogenminute	prime	minute|foot
+9	″		Sekunde	Zoll|Doppelstrich|Bogensekunde	double prime	second|inch
+9	‰		Promille	Tausendstel	per mille	thousandth
+9	¦		unterbrochener Strich	senkrecht	broken bar	vertical
+9	✓		Haken	richtig|erledigt|ja|Check	check mark	done|yes|tick
+9	✗		Kreuzchen	falsch|nein|x	ballot x	wrong|no
+9	✘		fettes Kreuzchen	falsch|nein|x	heavy ballot x	wrong|no
+9	☐		leeres Kästchen	Checkbox|ankreuzen	ballot box	checkbox
+9	☒		Kästchen mit Kreuz	Checkbox|angekreuzt	ballot box with x	checkbox
+9	★		ausgefüllter Stern	Bewertung|Favorit	black star	rating|favourite
+9	☆		leerer Stern	Bewertung|Favorit	white star	rating|favourite
+9	♥		Herz	Karte|Liebe	heart suit	card|love
+9	♪		Achtelnote	Musik|Note	eighth note	music|quaver
+9	♫		Achtelnoten	Musik|Noten	beamed eighth notes	music
+9	♯		Kreuz (Musik)	Musik|erhöht	sharp	music
+9	♭		Be	Musik|erniedrigt	flat	music
+10	→		Pfeil nach rechts	rechts	rightwards arrow	right
+10	←		Pfeil nach links	links	leftwards arrow	left
+10	↑		Pfeil nach oben	oben|hoch	upwards arrow	up
+10	↓		Pfeil nach unten	unten|runter	downwards arrow	down
+10	↔		Pfeil nach links und rechts	beide|waagerecht	left right arrow	both|horizontal
+10	↕		Pfeil nach oben und unten	beide|senkrecht	up down arrow	both|vertical
+10	↗		Pfeil nach rechts oben	schräg|Nordost	north east arrow	diagonal
+10	↘		Pfeil nach rechts unten	schräg|Südost	south east arrow	diagonal
+10	↙		Pfeil nach links unten	schräg|Südwest	south west arrow	diagonal
+10	↖		Pfeil nach links oben	schräg|Nordwest	north west arrow	diagonal
+10	⇒		Doppelpfeil nach rechts	daraus folgt|Folgerung	rightwards double arrow	implies
+10	⇐		Doppelpfeil nach links	folgt aus	leftwards double arrow	implied by
+10	⇔		Doppelpfeil nach links und rechts	genau dann wenn|äquivalent	left right double arrow	iff|equivalent
+10	⇑		Doppelpfeil nach oben	oben	upwards double arrow	up
+10	⇓		Doppelpfeil nach unten	unten	downwards double arrow	down
+10	⟶		langer Pfeil nach rechts	rechts|lang	long rightwards arrow	right|long
+10	⟵		langer Pfeil nach links	links|lang	long leftwards arrow	left|long
+10	⟹		langer Doppelpfeil nach rechts	daraus folgt|lang	long rightwards double arrow	implies|long
+10	➜		fetter Pfeil nach rechts	rechts|dick	heavy rightwards arrow	right|bold
+10	↵		Zeilenumbruch	Eingabe|Enter|Return	downwards arrow with corner leftwards	enter|return|newline
+10	⏎		Eingabetaste	Enter|Return	return symbol	enter|key
+10	⇧		Umschalttaste	Shift|groß	shift key	upwards white arrow
+10	⇥		Tabulatortaste	Tab	tab key	rightwards arrow to bar
+10	⌫		Rücktaste	löschen|Backspace	backspace key	erase|delete
+10	⌦		Entfernen-Taste	löschen|Delete|Entf	delete key	erase forward
+10	⎋		Escape-Taste	Esc|abbrechen	escape key	esc|cancel
+10	⌘		Befehlstaste	Mac|Command|Cmd	command key	Mac|cmd
+10	⌥		Wahltaste	Mac|Option|Alt	option key	Mac|alt
+10	⌃		Steuerungstaste	Strg|Ctrl|Control	control key	ctrl
+10	␣		Leertaste	Leerzeichen|Space	space key	open box|blank
+10	↻		Kreispfeil im Uhrzeigersinn	neu laden|wiederholen|drehen	clockwise open circle arrow	reload|redo|rotate
+10	↺		Kreispfeil gegen den Uhrzeigersinn	rückgängig|drehen	anticlockwise open circle arrow	undo|rotate
+10	▶		Dreieck nach rechts	abspielen|Play	black right-pointing triangle	play
+10	◀		Dreieck nach links	zurück	black left-pointing triangle	back
+10	▲		Dreieck nach oben	hoch	black up-pointing triangle	up
+10	▼		Dreieck nach unten	runter	black down-pointing triangle	down
+10	▷		leeres Dreieck nach rechts	abspielen	white right-pointing triangle	play
+10	◁		leeres Dreieck nach links	zurück	white left-pointing triangle	back
+10	△		leeres Dreieck nach oben	hoch	white up-pointing triangle	up
+10	▽		leeres Dreieck nach unten	runter	white down-pointing triangle	down
+10	■		ausgefülltes Quadrat	Viereck|Stopp	black square	stop
+10	□		leeres Quadrat	Viereck	white square	box
+10	▪		kleines ausgefülltes Quadrat	Viereck|Liste	black small square	list
+10	▫		kleines leeres Quadrat	Viereck|Liste	white small square	list
+10	●		ausgefüllter Kreis	Punkt|Aufnahme	black circle	dot|record
+10	○		leerer Kreis	Ring	white circle	ring
+10	◆		ausgefüllte Raute	Karo	black diamond	lozenge
+10	◇		leere Raute	Karo	white diamond	lozenge
+11	±		Plusminus	plus|minus|Toleranz	plus-minus sign	tolerance
+11	×		Malzeichen	mal|multiplizieren|Kreuz	multiplication sign	times
+11	÷		Geteiltzeichen	geteilt|dividieren	division sign	divide
+11	−		Minuszeichen	minus|subtrahieren	minus sign	subtract
+11	⋅		Malpunkt	mal|multiplizieren|Punkt	dot operator	times
+11	≠		ungleich	nicht gleich	not equal to	unequal
+11	≈		ungefähr gleich	etwa|rund|circa	almost equal to	approximately|about
+11	≡		identisch	kongruent|genau gleich	identical to	congruent
+11	≤		kleiner oder gleich	höchstens	less-than or equal to	at most
+11	≥		größer oder gleich	mindestens	greater-than or equal to	at least
+11	≪		viel kleiner	sehr viel kleiner	much less-than	far less
+11	≫		viel größer	sehr viel größer	much greater-than	far greater
+11	∞		unendlich	Unendlichkeit|liegende Acht	infinity	endless
+11	√		Wurzel	Quadratwurzel	square root	radical
+11	∛		Kubikwurzel	dritte Wurzel	cube root	radical
+11	∑		Summe	Summenzeichen|Sigma	n-ary summation	sum|sigma
+11	∏		Produkt	Produktzeichen|Pi	n-ary product	pi
+11	∫		Integral	Integralzeichen	integral	calculus
+11	∂		partielle Ableitung	d|Differential	partial differential	derivative
+11	∇		Nabla	Gradient	nabla	gradient|del
+11	∆		Differenz	Delta|Änderung	increment	delta|difference
+11	∈		Element von	enthalten in|Menge	element of	in|set
+11	∉		kein Element von	nicht enthalten|Menge	not an element of	not in|set
+11	⊂		echte Teilmenge	Menge	subset of	set
+11	⊆		Teilmenge	Menge|oder gleich	subset of or equal to	set
+11	∪		Vereinigung	Menge|oder	union	set
+11	∩		Schnittmenge	Menge|Durchschnitt|und	intersection	set
+11	∅		leere Menge	nichts|Menge	empty set	nothing
+11	∧		logisches Und	und|Konjunktion	logical and	conjunction
+11	∨		logisches Oder	oder|Disjunktion	logical or	disjunction
+11	¬		Negation	nicht|Verneinung	not sign	negation
+11	∀		für alle	Allquantor	for all	universal quantifier
+11	∃		es gibt	Existenzquantor	there exists	existential quantifier
+11	∴		folglich	daher|deshalb	therefore	hence
+11	∝		proportional	verhältnisgleich	proportional to	varies as
+11	∠		Winkel	Geometrie	angle	geometry
+11	⊥		senkrecht	orthogonal|rechtwinklig	perpendicular	orthogonal|up tack
+11	∥		parallel	Geometrie	parallel to	geometry
+11	⌀		Durchmesser	Durchschnitt|Kreis	diameter sign	average
+11	°		Grad	Winkel|Temperatur	degree sign	angle|temperature
+11	½		ein halb	Bruch|Hälfte|1/2	one half	fraction|1/2
+11	⅓		ein Drittel	Bruch|1/3	one third	fraction|1/3
+11	⅔		zwei Drittel	Bruch|2/3	two thirds	fraction|2/3
+11	¼		ein Viertel	Bruch|1/4	one quarter	fraction|1/4
+11	¾		drei Viertel	Bruch|3/4	three quarters	fraction|3/4
+11	⅛		ein Achtel	Bruch|1/8	one eighth	fraction|1/8
+11	ℕ		natürliche Zahlen	Menge|N	natural numbers	set|N
+11	ℤ		ganze Zahlen	Menge|Z	integers	set|Z
+11	ℚ		rationale Zahlen	Menge|Q|Brüche	rational numbers	set|Q
+11	ℝ		reelle Zahlen	Menge|R	real numbers	set|R
+11	ℂ		komplexe Zahlen	Menge|C	complex numbers	set|C
+11	⁰		hochgestellte 0	hoch 0|Exponent|Potenz|^0	superscript 0	exponent|power|^0
+11	¹		hochgestellte 1	hoch 1|Exponent|Potenz|^1	superscript 1	exponent|power|^1
+11	²		hochgestellte 2	hoch 2|Exponent|Potenz|^2	superscript 2	exponent|power|^2
+11	³		hochgestellte 3	hoch 3|Exponent|Potenz|^3	superscript 3	exponent|power|^3
+11	⁴		hochgestellte 4	hoch 4|Exponent|Potenz|^4	superscript 4	exponent|power|^4
+11	⁵		hochgestellte 5	hoch 5|Exponent|Potenz|^5	superscript 5	exponent|power|^5
+11	⁶		hochgestellte 6	hoch 6|Exponent|Potenz|^6	superscript 6	exponent|power|^6
+11	⁷		hochgestellte 7	hoch 7|Exponent|Potenz|^7	superscript 7	exponent|power|^7
+11	⁸		hochgestellte 8	hoch 8|Exponent|Potenz|^8	superscript 8	exponent|power|^8
+11	⁹		hochgestellte 9	hoch 9|Exponent|Potenz|^9	superscript 9	exponent|power|^9
+11	ⁿ		hochgestelltes n	hoch n|Exponent|Potenz	superscript n	exponent|power
+11	⁺		hochgestelltes Plus	hoch plus|Ion	superscript plus	ion
+11	⁻		hochgestelltes Minus	hoch minus|Ion	superscript minus	ion
+11	₀		tiefgestellte 0	tief 0|Index|_0	subscript 0	index|_0
+11	₁		tiefgestellte 1	tief 1|Index|_1	subscript 1	index|_1
+11	₂		tiefgestellte 2	tief 2|Index|_2	subscript 2	index|_2
+11	₃		tiefgestellte 3	tief 3|Index|_3	subscript 3	index|_3
+11	₄		tiefgestellte 4	tief 4|Index|_4	subscript 4	index|_4
+11	₅		tiefgestellte 5	tief 5|Index|_5	subscript 5	index|_5
+11	₆		tiefgestellte 6	tief 6|Index|_6	subscript 6	index|_6
+11	₇		tiefgestellte 7	tief 7|Index|_7	subscript 7	index|_7
+11	₈		tiefgestellte 8	tief 8|Index|_8	subscript 8	index|_8
+11	₉		tiefgestellte 9	tief 9|Index|_9	subscript 9	index|_9
+12	€		Euro	Währung|Geld|EUR	euro	currency|money|EUR
+12	$		Dollar	Währung|Geld|USD	dollar	currency|money|USD
+12	£		Pfund	Währung|Geld|GBP|Sterling	pound	currency|money|GBP|sterling
+12	¥		Yen	Währung|Geld|JPY|Yuan	yen	currency|money|JPY|yuan
+12	¢		Cent	Währung|Geld	cent	currency|money
+12	₣		Franc	Währung|Geld|Franken	franc	currency|money
+12	₹		Indische Rupie	Währung|Geld|INR	Indian rupee	currency|money|INR
+12	₽		Rubel	Währung|Geld|RUB	rouble	currency|money|RUB|ruble
+12	₩		Won	Währung|Geld|KRW	won	currency|money|KRW
+12	₺		Türkische Lira	Währung|Geld|TRY	Turkish lira	currency|money|TRY
+12	₴		Hrywnja	Währung|Geld|UAH|Ukraine	hryvnia	currency|money|UAH
+12	₪		Schekel	Währung|Geld|ILS	shekel	currency|money|ILS
+12	₫		Dong	Währung|Geld|VND	dong	currency|money|VND
+12	₦		Naira	Währung|Geld|NGN	naira	currency|money|NGN
+12	฿		Baht	Währung|Geld|THB	baht	currency|money|THB
+12	₱		Peso	Währung|Geld|PHP	peso	currency|money|PHP
+12	₿		Bitcoin	Währung|Geld|BTC|Krypto	bitcoin	currency|money|BTC|crypto
+12	¤		Währungszeichen	Währung|allgemein	currency sign	generic
+12	°		Grad	Winkel|Temperatur	degree sign	angle|temperature
+12	℃		Grad Celsius	Temperatur|C	degree Celsius	temperature|C
+12	℉		Grad Fahrenheit	Temperatur|F	degree Fahrenheit	temperature|F
+12	µ		Mikro	Millionstel|mü|Einheit	micro sign	millionth|mu|unit
+12	Ω		Ohm	Widerstand|Einheit|Omega	ohm	resistance|unit|omega
+12	Å		Ångström	Einheit|Länge	angstrom	unit|length
+12	ℓ		Liter	Einheit|l	litre	unit|liter|l
+12	‰		Promille	Tausendstel	per mille	thousandth
+12	‱		Promyriade	Zehntausendstel|Basispunkt	per ten thousand	basis point
+12	℮		geschätzt	Füllmenge|e-Zeichen	estimated symbol	quantity
+12	²		Quadrat	hoch 2|Fläche|m2	squared	superscript two|area|m2
+12	³		Kubik	hoch 3|Raum|m3	cubed	superscript three|volume|m3
+13	α		kleines Alpha	griechisch|Buchstabe	small alpha	Greek|letter
+13	β		kleines Beta	griechisch|Buchstabe	small beta	Greek|letter
+13	γ		kleines Gamma	griechisch|Buchstabe	small gamma	Greek|letter
+13	δ		kleines Delta	griechisch|Buchstabe	small delta	Greek|letter
+13	ε		kleines Epsilon	griechisch|Buchstabe	small epsilon	Greek|letter
+13	ζ		kleines Zeta	griechisch|Buchstabe	small zeta	Greek|letter
+13	η		kleines Eta	griechisch|Buchstabe	small eta	Greek|letter
+13	θ		kleines Theta	griechisch|Buchstabe	small theta	Greek|letter
+13	ι		kleines Iota	griechisch|Buchstabe	small iota	Greek|letter
+13	κ		kleines Kappa	griechisch|Buchstabe	small kappa	Greek|letter
+13	λ		kleines Lambda	griechisch|Buchstabe	small lambda	Greek|letter
+13	μ		kleines My	griechisch|Buchstabe	small mu	Greek|letter
+13	ν		kleines Ny	griechisch|Buchstabe	small nu	Greek|letter
+13	ξ		kleines Xi	griechisch|Buchstabe	small xi	Greek|letter
+13	ο		kleines Omikron	griechisch|Buchstabe	small omicron	Greek|letter
+13	π		kleines Pi	griechisch|Buchstabe	small pi	Greek|letter
+13	ρ		kleines Rho	griechisch|Buchstabe	small rho	Greek|letter
+13	σ		kleines Sigma	griechisch|Buchstabe	small sigma	Greek|letter
+13	ς		kleines Schluss-Sigma	griechisch|Buchstabe	small final sigma	Greek|letter
+13	τ		kleines Tau	griechisch|Buchstabe	small tau	Greek|letter
+13	υ		kleines Ypsilon	griechisch|Buchstabe	small upsilon	Greek|letter
+13	φ		kleines Phi	griechisch|Buchstabe	small phi	Greek|letter
+13	χ		kleines Chi	griechisch|Buchstabe	small chi	Greek|letter
+13	ψ		kleines Psi	griechisch|Buchstabe	small psi	Greek|letter
+13	ω		kleines Omega	griechisch|Buchstabe	small omega	Greek|letter
+13	Γ		großes Gamma	griechisch|Buchstabe	capital gamma	Greek|letter
+13	Δ		großes Delta	griechisch|Buchstabe	capital delta	Greek|letter
+13	Θ		großes Theta	griechisch|Buchstabe	capital theta	Greek|letter
+13	Λ		großes Lambda	griechisch|Buchstabe	capital lambda	Greek|letter
+13	Ξ		großes Xi	griechisch|Buchstabe	capital xi	Greek|letter
+13	Π		großes Pi	griechisch|Buchstabe	capital pi	Greek|letter
+13	Σ		großes Sigma	griechisch|Buchstabe	capital sigma	Greek|letter
+13	Φ		großes Phi	griechisch|Buchstabe	capital phi	Greek|letter
+13	Ψ		großes Psi	griechisch|Buchstabe	capital psi	Greek|letter
+13	Ω		großes Omega	griechisch|Buchstabe	capital omega	Greek|letter
+13	á		kleines A mit Akut	Akzent|Buchstabe|a	small a with acute	accent|letter|a
+13	é		kleines E mit Akut	Akzent|Buchstabe|e	small e with acute	accent|letter|e
+13	í		kleines I mit Akut	Akzent|Buchstabe|i	small i with acute	accent|letter|i
+13	ó		kleines O mit Akut	Akzent|Buchstabe|o	small o with acute	accent|letter|o
+13	ú		kleines U mit Akut	Akzent|Buchstabe|u	small u with acute	accent|letter|u
+13	ý		kleines Y mit Akut	Akzent|Buchstabe|y	small y with acute	accent|letter|y
+13	Á		großes A mit Akut	Akzent|Buchstabe|a	capital a with acute	accent|letter|a
+13	É		großes E mit Akut	Akzent|Buchstabe|e	capital e with acute	accent|letter|e
+13	Í		großes I mit Akut	Akzent|Buchstabe|i	capital i with acute	accent|letter|i
+13	Ó		großes O mit Akut	Akzent|Buchstabe|o	capital o with acute	accent|letter|o
+13	Ú		großes U mit Akut	Akzent|Buchstabe|u	capital u with acute	accent|letter|u
+13	à		kleines A mit Gravis	Akzent|Buchstabe|a	small a with grave	accent|letter|a
+13	è		kleines E mit Gravis	Akzent|Buchstabe|e	small e with grave	accent|letter|e
+13	ì		kleines I mit Gravis	Akzent|Buchstabe|i	small i with grave	accent|letter|i
+13	ò		kleines O mit Gravis	Akzent|Buchstabe|o	small o with grave	accent|letter|o
+13	ù		kleines U mit Gravis	Akzent|Buchstabe|u	small u with grave	accent|letter|u
+13	À		großes A mit Gravis	Akzent|Buchstabe|a	capital a with grave	accent|letter|a
+13	È		großes E mit Gravis	Akzent|Buchstabe|e	capital e with grave	accent|letter|e
+13	Ì		großes I mit Gravis	Akzent|Buchstabe|i	capital i with grave	accent|letter|i
+13	Ò		großes O mit Gravis	Akzent|Buchstabe|o	capital o with grave	accent|letter|o
+13	Ù		großes U mit Gravis	Akzent|Buchstabe|u	capital u with grave	accent|letter|u
+13	â		kleines A mit Zirkumflex	Akzent|Buchstabe|a	small a with circumflex	accent|letter|a
+13	ê		kleines E mit Zirkumflex	Akzent|Buchstabe|e	small e with circumflex	accent|letter|e
+13	î		kleines I mit Zirkumflex	Akzent|Buchstabe|i	small i with circumflex	accent|letter|i
+13	ô		kleines O mit Zirkumflex	Akzent|Buchstabe|o	small o with circumflex	accent|letter|o
+13	û		kleines U mit Zirkumflex	Akzent|Buchstabe|u	small u with circumflex	accent|letter|u
+13	Â		großes A mit Zirkumflex	Akzent|Buchstabe|a	capital a with circumflex	accent|letter|a
+13	Ê		großes E mit Zirkumflex	Akzent|Buchstabe|e	capital e with circumflex	accent|letter|e
+13	Î		großes I mit Zirkumflex	Akzent|Buchstabe|i	capital i with circumflex	accent|letter|i
+13	Ô		großes O mit Zirkumflex	Akzent|Buchstabe|o	capital o with circumflex	accent|letter|o
+13	Û		großes U mit Zirkumflex	Akzent|Buchstabe|u	capital u with circumflex	accent|letter|u
+13	ë		kleines E mit Trema	Akzent|Buchstabe|e	small e with diaeresis	accent|letter|e
+13	ï		kleines I mit Trema	Akzent|Buchstabe|i	small i with diaeresis	accent|letter|i
+13	ÿ		kleines Y mit Trema	Akzent|Buchstabe|y	small y with diaeresis	accent|letter|y
+13	ã		kleines A mit Tilde	Akzent|Buchstabe|a	small a with tilde	accent|letter|a
+13	ñ		kleines N mit Tilde	Akzent|Buchstabe|n	small n with tilde	accent|letter|n
+13	õ		kleines O mit Tilde	Akzent|Buchstabe|o	small o with tilde	accent|letter|o
+13	Ã		großes A mit Tilde	Akzent|Buchstabe|a	capital a with tilde	accent|letter|a
+13	Ñ		großes N mit Tilde	Akzent|Buchstabe|n	capital n with tilde	accent|letter|n
+13	Õ		großes O mit Tilde	Akzent|Buchstabe|o	capital o with tilde	accent|letter|o
+13	č		kleines C mit Hatschek	Akzent|Buchstabe|c	small c with caron	accent|letter|c
+13	ě		kleines E mit Hatschek	Akzent|Buchstabe|e	small e with caron	accent|letter|e
+13	ř		kleines R mit Hatschek	Akzent|Buchstabe|r	small r with caron	accent|letter|r
+13	š		kleines S mit Hatschek	Akzent|Buchstabe|s	small s with caron	accent|letter|s
+13	ž		kleines Z mit Hatschek	Akzent|Buchstabe|z	small z with caron	accent|letter|z
+13	Č		großes C mit Hatschek	Akzent|Buchstabe|c	capital c with caron	accent|letter|c
+13	Ř		großes R mit Hatschek	Akzent|Buchstabe|r	capital r with caron	accent|letter|r
+13	Š		großes S mit Hatschek	Akzent|Buchstabe|s	capital s with caron	accent|letter|s
+13	Ž		großes Z mit Hatschek	Akzent|Buchstabe|z	capital z with caron	accent|letter|z
+13	ç		kleines C mit Cedille	Akzent|Buchstabe|c	small c with cedilla	accent|letter|c
+13	ş		kleines S mit Cedille	Akzent|Buchstabe|s	small s with cedilla	accent|letter|s
+13	Ç		großes C mit Cedille	Akzent|Buchstabe|c	capital c with cedilla	accent|letter|c
+13	Ş		großes S mit Cedille	Akzent|Buchstabe|s	capital s with cedilla	accent|letter|s
+13	å		kleines A mit Ring	Akzent|Buchstabe|a	small a with ring	accent|letter|a
+13	ů		kleines U mit Ring	Akzent|Buchstabe|u	small u with ring	accent|letter|u
+13	Å		großes A mit Ring	Akzent|Buchstabe|a	capital a with ring	accent|letter|a
+13	ø		kleines O mit Schrägstrich	Akzent|Buchstabe|o	small o with stroke	accent|letter|o
+13	ł		kleines L mit Schrägstrich	Akzent|Buchstabe|l	small l with stroke	accent|letter|l
+13	Ø		großes O mit Schrägstrich	Akzent|Buchstabe|o	capital o with stroke	accent|letter|o
+13	Ł		großes L mit Schrägstrich	Akzent|Buchstabe|l	capital l with stroke	accent|letter|l
+13	ő		kleines O mit Doppelakut	Akzent|Buchstabe|o	small o with double acute	accent|letter|o
+13	ű		kleines U mit Doppelakut	Akzent|Buchstabe|u	small u with double acute	accent|letter|u
+13	ă		kleines A mit Breve	Akzent|Buchstabe|a	small a with breve	accent|letter|a
+13	ğ		kleines G mit Breve	Akzent|Buchstabe|g	small g with breve	accent|letter|g
+13	ą		kleines A mit Ogonek	Akzent|Buchstabe|a	small a with ogonek	accent|letter|a
+13	ę		kleines E mit Ogonek	Akzent|Buchstabe|e	small e with ogonek	accent|letter|e
+13	ā		kleines A mit Makron	Akzent|Buchstabe|a	small a with macron	accent|letter|a
+13	ē		kleines E mit Makron	Akzent|Buchstabe|e	small e with macron	accent|letter|e
+13	ī		kleines I mit Makron	Akzent|Buchstabe|i	small i with macron	accent|letter|i
+13	ō		kleines O mit Makron	Akzent|Buchstabe|o	small o with macron	accent|letter|o
+13	ū		kleines U mit Makron	Akzent|Buchstabe|u	small u with macron	accent|letter|u
+13	ẞ		großes Eszett	scharfes S|ss|Buchstabe	capital sharp s	eszett|ss|letter
+13	ß		Eszett	scharfes S|ss|Buchstabe	sharp s	eszett|ss|letter
+13	æ		kleine Ligatur AE	Buchstabe|dänisch	small ligature ae	letter|Danish
+13	Æ		große Ligatur AE	Buchstabe|dänisch	capital ligature ae	letter|Danish
+13	œ		kleine Ligatur OE	Buchstabe|französisch	small ligature oe	letter|French
+13	Œ		große Ligatur OE	Buchstabe|französisch	capital ligature oe	letter|French
+13	ð		kleines Eth	Buchstabe|isländisch	small eth	letter|Icelandic
+13	Ð		großes Eth	Buchstabe|isländisch	capital eth	letter|Icelandic
+13	þ		kleines Thorn	Buchstabe|isländisch	small thorn	letter|Icelandic
+13	Þ		großes Thorn	Buchstabe|isländisch	capital thorn	letter|Icelandic
+13	ı		kleines I ohne Punkt	Buchstabe|türkisch	small dotless i	letter|Turkish
+13	İ		großes I mit Punkt	Buchstabe|türkisch	capital i with dot above	letter|Turkish
+13	đ		kleines D mit Querstrich	Buchstabe|kroatisch|vietnamesisch	small d with stroke	letter|Croatian|Vietnamese
+13	ª		weibliche Ordnungszahl	hochgestelltes a|spanisch	feminine ordinal indicator	superscript a|Spanish
+13	º		männliche Ordnungszahl	hochgestelltes o|spanisch	masculine ordinal indicator	superscript o|Spanish

@@ -295,6 +295,8 @@ Compositor.
 | Super+Shift+1 bis 9 | Fenster auf Desktop schicken |
 | Super+Bild auf / Super+Bild ab | Terminal-Fenster deckender / durchsichtiger (5-%-Schritte, 40 bis 100 %, auch Ziffernblock) |
 | Druck | Bildschirmfoto nach `~/Pictures/Screenshots` |
+| Super+V | Verlauf der Zwischenablage (`orbit-clipboard`) |
+| Super+Punkt | Emoji und Sonderzeichen suchen und eintippen (`orbit-emoji`) |
 | Strg+Alt+F1 bis F12 | Konsole wechseln (fest, nicht belegbar) |
 
 Alle Belegungen stehen in `compositor.toml` und lassen sich dort ändern.

@@ -7,11 +7,11 @@
       "id": "code",
       "label": "Code",
       "estimated": false,
-      "ai": 98,
+      "ai": 99,
       "shares": [
         {
           "id": "claude",
-          "p": 96
+          "p": 97
         },
         {
           "id": "codex",
@@ -19,7 +19,7 @@
         },
         {
           "id": "human",
-          "p": 2
+          "p": 1
         }
       ],
       "otherMembers": []

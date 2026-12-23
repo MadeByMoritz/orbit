@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
-//! Real hardware: DRM/KMS on the primary GPU with GBM buffers, GLES or the
-//! Pixman software renderer, libseat for device access and VT switching,
-//! libinput for input devices, udev for monitor hotplug.
+//! Real hardware: DRM/KMS with GBM buffers, GLES or the Pixman software
+//! renderer, libseat for device access and VT switching, libinput for input
+//! devices, udev for monitor hotplug.
+//!
+//! One graphics card renders: the one the firmware started with. Screens at
+//! further cards (the second card of a laptop behind its HDMI socket, a
+//! dock) show what the first one rendered. It paints straight into their
+//! buffers where it can; where the two cards do not share buffers, the
+//! picture goes through memory, which is slower and always works.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
+use smithay::backend::allocator::dmabuf::AsDmabuf;
 use smithay::backend::allocator::dmabuf::Dmabuf;
+use smithay::backend::allocator::dumb::DumbAllocator;
 use smithay::backend::allocator::format::FormatSet;
 use smithay::backend::allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice};
-use smithay::backend::allocator::{Format, Fourcc, Modifier};
+use smithay::backend::allocator::{Allocator, Format, Fourcc, Modifier};
 use smithay::backend::drm::compositor::FrameFlags;
 use smithay::backend::drm::exporter::gbm::GbmFramebufferExporter;
 use smithay::backend::drm::output::{DrmOutput, DrmOutputManager, DrmOutputRenderElements};
@@ -21,11 +29,14 @@ use smithay::backend::drm::{
 use smithay::backend::egl::{EGLContext, EGLDisplay};
 use smithay::backend::input::InputEvent;
 use smithay::backend::libinput::{LibinputInputBackend, LibinputSessionInterface};
-use smithay::backend::renderer::element::{RenderElement, RenderElementStates};
+use smithay::backend::renderer::element::memory::{
+    MemoryRenderBuffer, MemoryRenderBufferRenderElement,
+};
+use smithay::backend::renderer::element::{Kind, RenderElement, RenderElementStates};
 use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
 use smithay::backend::renderer::pixman::PixmanRenderer;
 use smithay::backend::renderer::{
-    Bind, ImportAll, ImportDma, ImportMem, ImportMemWl, Renderer, Texture,
+    Bind, ExportMem, ImportAll, ImportDma, ImportMem, ImportMemWl, Offscreen, Renderer, Texture,
 };
 use smithay::backend::session::libseat::LibSeatSession;
 use smithay::backend::session::{Event as SessionEvent, Session};
@@ -38,7 +49,7 @@ use smithay::reexports::input::{self, DeviceCapability, Libinput};
 use smithay::reexports::rustix::fs::OFlags;
 use smithay::reexports::wayland_protocols::wp::presentation_time::server::wp_presentation_feedback;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::utils::{DeviceFd, Transform};
+use smithay::utils::{DeviceFd, Physical, Rectangle, Size, Transform};
 use smithay::wayland::presentation::Refresh;
 use tracing::{debug, error, info, warn};
 
@@ -65,13 +76,99 @@ type Surface = DrmOutput<
     DrmDeviceFd,
 >;
 
-/// Which CRTC drives an output; stored in the output's user data.
+/// The same with the plain buffers every graphics card has, for a card
+/// that shows pictures from memory.
+type PlainManager =
+    DrmOutputManager<DumbAllocator, DrmDeviceFd, Option<OutputPresentationFeedback>, DrmDeviceFd>;
+type PlainSurface =
+    DrmOutput<DumbAllocator, DrmDeviceFd, Option<OutputPresentationFeedback>, DrmDeviceFd>;
+
+/// The screens of a graphics card, by the buffers they are shown from.
+enum Screens {
+    /// Buffers of the card itself, which a renderer paints into: on the
+    /// card that renders, and on one whose buffers that card can take.
+    Painted(Manager),
+    /// Plain buffers a picture is copied into from memory.
+    Copied(PlainManager),
+}
+
+impl Screens {
+    fn device(&self) -> &DrmDevice {
+        match self {
+            Screens::Painted(m) => m.device(),
+            Screens::Copied(m) => m.device(),
+        }
+    }
+
+    fn pause(&mut self) {
+        match self {
+            Screens::Painted(m) => m.pause(),
+            Screens::Copied(m) => m.pause(),
+        }
+    }
+
+    fn activate(&mut self) -> Result<(), String> {
+        match self {
+            Screens::Painted(m) => m.lock().activate(false).map_err(|e| e.to_string()),
+            Screens::Copied(m) => m.lock().activate(false).map_err(|e| e.to_string()),
+        }
+    }
+}
+
+/// One screen of either kind.
+enum Shown {
+    Painted(Surface),
+    /// With the picture on its way through memory.
+    Copied(PlainSurface, Copied),
+}
+
+/// The same call on a screen of either kind.
+macro_rules! shown {
+    ($shown:expr, $output:ident => $call:expr) => {
+        match $shown {
+            Shown::Painted($output) => $call,
+            Shown::Copied($output, _) => $call,
+        }
+    };
+}
+
+impl Shown {
+    fn reset_buffers(&self) {
+        shown!(self, o => o.reset_buffers())
+    }
+
+    /// Switches the screen off.
+    fn clear(&self) -> Result<(), String> {
+        shown!(self, o => o.with_compositor(|c| c.clear()).map_err(|e| e.to_string()))
+    }
+
+    fn frame_submitted(&self) -> Result<Option<Option<OutputPresentationFeedback>>, String> {
+        shown!(self, o => o.frame_submitted().map_err(|e| e.to_string()))
+    }
+
+    fn queue_frame(&mut self, feedback: OutputPresentationFeedback) -> Result<(), String> {
+        shown!(self, o => o.queue_frame(Some(feedback)).map_err(|e| e.to_string()))
+    }
+}
+
+/// Where an output is: its graphics card and the CRTC that drives it
+/// there; stored in the output's user data.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct CrtcId(crtc::Handle);
+struct Place {
+    card: libc::dev_t,
+    crtc: crtc::Handle,
+}
+
+/// The picture of a screen on its way through memory.
+struct Copied {
+    /// What the rendering card painted, as the copier draws it.
+    frame: MemoryRenderBuffer,
+    size: Size<i32, Physical>,
+}
 
 struct OutputSurface {
     output: Output,
-    drm_output: Surface,
+    drm_output: Shown,
     /// The modes of the screen in the words of clients and of the kernel.
     modes: Vec<(WlMode, DrmMode)>,
     /// The last frame showed a client buffer directly on the primary plane.
@@ -82,15 +179,28 @@ struct OutputSurface {
     /// The colours it gets, and what it was told about them.
     target: Target,
     metadata: Option<[u8; 32]>,
+    /// Frames in a row the rendering card could not paint here.
+    failed: u8,
 }
 
 struct Gpu {
     node: DrmNode,
-    manager: Manager,
+    /// Where the kernel has it, to open it once more.
+    path: std::path::PathBuf,
+    manager: Screens,
     /// Connected connectors and the CRTC driving each.
     connectors: HashMap<connector::Handle, crtc::Handle>,
     surfaces: HashMap<crtc::Handle, OutputSurface>,
     token: RegistrationToken,
+    /// On a card with [`Screens::Copied`]: draws pictures from memory
+    /// into its buffers.
+    copier: Option<PixmanRenderer>,
+}
+
+impl Gpu {
+    fn card(&self) -> libc::dev_t {
+        self.node.dev_id()
+    }
 }
 
 pub struct UdevData {
@@ -98,7 +208,11 @@ pub struct UdevData {
     libinput: Libinput,
     input_devices: Vec<input::Device>,
     pub(super) renderer: Option<Renderers>,
+    /// The card that renders.
     gpu: Option<Gpu>,
+    /// Further cards with screens of their own; they show what the first
+    /// one renders.
+    others: Vec<Gpu>,
     primary_path: Option<std::path::PathBuf>,
     /// What clients are told about GPU buffers: the formats the renderer
     /// samples and the device it runs on.
@@ -106,6 +220,27 @@ pub struct UdevData {
 }
 
 impl UdevData {
+    fn gpus(&self) -> impl Iterator<Item = &Gpu> {
+        self.gpu.iter().chain(&self.others)
+    }
+
+    fn gpus_mut(&mut self) -> impl Iterator<Item = &mut Gpu> {
+        self.gpu.iter_mut().chain(&mut self.others)
+    }
+
+    fn gpu_mut(&mut self, card: libc::dev_t) -> Option<&mut Gpu> {
+        self.gpus_mut().find(|g| g.card() == card)
+    }
+
+    fn surface_mut(&mut self, place: Place) -> Option<&mut OutputSurface> {
+        self.gpu_mut(place.card)?.surfaces.get_mut(&place.crtc)
+    }
+
+    /// Whether `card` is the one that renders.
+    fn renders(&self, card: libc::dev_t) -> bool {
+        self.gpu.as_ref().is_some_and(|g| g.card() == card)
+    }
+
     pub(super) fn take_renderer(&mut self) -> Option<Renderers> {
         self.session
             .is_active()
@@ -143,20 +278,46 @@ impl UdevData {
     /// HDR, or back. Returns those where it did not work.
     pub fn prepare_colours(&mut self, screens: &HashMap<String, Screen>) -> Vec<String> {
         let mut failed = Vec::new();
-        let Some(gpu) = self.gpu.as_mut() else {
-            return failed;
-        };
         let formats = match &self.renderer {
             Some(Renderers::Gles(r)) => r.egl_context().dmabuf_render_formats().clone(),
             _ => FormatSet::default(),
         };
         let usual = Screen::default();
+        let first = self.gpu.iter_mut().map(|g| (g, true));
+        let further = self.others.iter_mut().map(|g| (g, false));
+        for (gpu, renders) in first.chain(further) {
+            Self::prepare_card(gpu, renders, screens, &usual, &formats, &mut failed);
+        }
+        failed
+    }
+
+    fn prepare_card(
+        gpu: &mut Gpu,
+        renders: bool,
+        screens: &HashMap<String, Screen>,
+        usual: &Screen,
+        formats: &FormatSet,
+        failed: &mut Vec<String>,
+    ) {
         for (crtc, surface) in &mut gpu.surfaces {
             let name = surface.output.name();
-            let screen = screens.get(&name).unwrap_or(&usual);
+            let screen = screens.get(&name).unwrap_or(usual);
             if surface.target == screen.target {
                 continue;
             }
+            // HDR needs buffers of ten bits, which only the rendering card
+            // is asked for.
+            let (Screens::Painted(manager), Shown::Painted(drm_output), true) =
+                (&gpu.manager, &surface.drm_output, renders)
+            else {
+                if screen.metadata().is_some() {
+                    failed.push(name);
+                } else {
+                    surface.target = screen.target.clone();
+                    surface.drm_output.reset_buffers();
+                }
+                continue;
+            };
             let connector = gpu
                 .connectors
                 .iter()
@@ -164,18 +325,18 @@ impl UdevData {
                 .map(|(c, _)| *c);
             let metadata = screen.metadata();
             if let Some(connector) = connector.filter(|_| surface.metadata != metadata) {
-                let device = gpu.manager.device();
-                let allocator = gpu.manager.allocator().clone();
-                let result =
-                    set_depth(surface, allocator, &formats, metadata.is_some()).and_then(|()| {
+                let device = manager.device();
+                let allocator = manager.allocator().clone();
+                let result = set_depth(drm_output, allocator, formats, metadata.is_some())
+                    .and_then(|()| {
                         set_signal(device, connector, metadata).map_err(|e| e.to_string())
                     });
                 if let Err(e) = result {
                     warn!(output = %name, "HDR not switched: {e}");
                     // Back to what every screen understands.
                     let _ = set_signal(device, connector, None);
-                    let allocator = gpu.manager.allocator().clone();
-                    let _ = set_depth(surface, allocator, &formats, false);
+                    let allocator = manager.allocator().clone();
+                    let _ = set_depth(drm_output, allocator, formats, false);
                     surface.metadata = None;
                     surface.target = Target::SRGB;
                     surface.drm_output.reset_buffers();
@@ -188,7 +349,6 @@ impl UdevData {
             surface.target = screen.target.clone();
             surface.drm_output.reset_buffers();
         }
-        failed
     }
 
     /// Loads colour tables into every screen that can take them; `tables`
@@ -200,22 +360,21 @@ impl UdevData {
         matrix: impl Fn(&str) -> Option<Matrix>,
     ) {
         use smithay::reexports::drm::control::Device as _;
-        let Some(gpu) = &self.gpu else {
-            return;
-        };
-        for (crtc, surface) in &gpu.surfaces {
-            let device = gpu.manager.device();
-            let size = device.get_crtc(*crtc).map_or(0, |c| c.gamma_length());
-            if size == 0 {
-                continue;
-            }
-            let name = surface.output.name();
-            let [r, g, b] = tables(&name, size as usize);
-            if let Err(e) = device.set_gamma(*crtc, &r, &g, &b) {
-                warn!(output = %surface.output.name(), "colours not set: {e}");
-            }
-            if let Err(e) = set_matrix(device, *crtc, matrix(&name)) {
-                debug!(output = %surface.output.name(), "colour matrix not set: {e}");
+        for gpu in self.gpus() {
+            for (crtc, surface) in &gpu.surfaces {
+                let device = gpu.manager.device();
+                let size = device.get_crtc(*crtc).map_or(0, |c| c.gamma_length());
+                if size == 0 {
+                    continue;
+                }
+                let name = surface.output.name();
+                let [r, g, b] = tables(&name, size as usize);
+                if let Err(e) = device.set_gamma(*crtc, &r, &g, &b) {
+                    warn!(output = %surface.output.name(), "colours not set: {e}");
+                }
+                if let Err(e) = set_matrix(device, *crtc, matrix(&name)) {
+                    debug!(output = %surface.output.name(), "colour matrix not set: {e}");
+                }
             }
         }
     }
@@ -276,7 +435,7 @@ fn set_matrix(
 
 /// Ten bits for each colour, which the steep PQ curve needs, or eight.
 fn set_depth(
-    surface: &OutputSurface,
+    surface: &Surface,
     allocator: GbmAllocator<DrmDeviceFd>,
     formats: &FormatSet,
     ten: bool,
@@ -296,9 +455,7 @@ fn set_depth(
         if modifiers.is_empty() {
             continue;
         }
-        let set = surface
-            .drm_output
-            .with_compositor(|c| c.set_format(allocator.clone(), *code, modifiers));
+        let set = surface.with_compositor(|c| c.set_format(allocator.clone(), *code, modifiers));
         match set {
             Ok(()) => return Ok(()),
             Err(e) => last = e.to_string(),
@@ -385,6 +542,7 @@ pub fn init(event_loop: &mut EventLoop<'static, Comp>) -> Result<(Backend, Finis
         input_devices: Vec::new(),
         renderer: None,
         gpu: None,
+        others: Vec::new(),
         primary_path: None,
         dmabuf: None,
     };
@@ -439,7 +597,7 @@ pub fn init(event_loop: &mut EventLoop<'static, Comp>) -> Result<(Backend, Finis
                 info!("session paused");
                 if let Backend::Udev(data) = &mut comp.backend {
                     data.libinput.suspend();
-                    if let Some(gpu) = data.gpu.as_mut() {
+                    for gpu in data.gpus_mut() {
                         gpu.manager.pause();
                     }
                 }
@@ -450,13 +608,13 @@ pub fn init(event_loop: &mut EventLoop<'static, Comp>) -> Result<(Backend, Finis
                     if data.libinput.resume().is_err() {
                         warn!("cannot resume libinput");
                     }
-                    if let Some(gpu) = data.gpu.as_mut() {
-                        if let Err(e) = gpu.manager.lock().activate(false) {
+                    for gpu in data.gpus_mut() {
+                        if let Err(e) = gpu.manager.activate() {
                             warn!("cannot reactivate DRM device: {e}");
                         }
                     }
                     // Another session may have had its own colours.
-                    for s in data.gpu.iter_mut().flat_map(|g| g.surfaces.values_mut()) {
+                    for s in data.gpus_mut().flat_map(|g| g.surfaces.values_mut()) {
                         s.target = Target::SRGB;
                         s.metadata = None;
                     }
@@ -481,6 +639,15 @@ pub fn init(event_loop: &mut EventLoop<'static, Comp>) -> Result<(Backend, Finis
         let node =
             DrmNode::from_path(&primary).map_err(|e| format!("{}: {e}", primary.display()))?;
         add_gpu(comp, node, &primary)?;
+        // Screens at further cards show what the first one renders.
+        let further: Vec<_> = udev
+            .device_list()
+            .map(|(_, path)| path.to_owned())
+            .filter(|path| *path != primary)
+            .collect();
+        for path in further {
+            add_other(comp, &path);
+        }
 
         lh.insert_source(udev, |event, _, comp| match event {
             UdevEvent::Changed { device_id } => {
@@ -488,18 +655,16 @@ pub fn init(event_loop: &mut EventLoop<'static, Comp>) -> Result<(Backend, Finis
                     scan_connectors(comp, node);
                 }
             }
-            UdevEvent::Added { path, .. } => {
-                debug!(path = %path.display(), "additional GPU ignored")
-            }
+            UdevEvent::Added { path, .. } => add_other(comp, &path),
             UdevEvent::Removed { device_id } => {
-                let ours = match &comp.backend {
-                    Backend::Udev(d) => {
-                        d.gpu.as_ref().is_some_and(|g| g.node.dev_id() == device_id)
-                    }
+                let renders = match &comp.backend {
+                    Backend::Udev(d) => d.renders(device_id),
                     Backend::Headless(_) => false,
                 };
-                if ours {
+                if renders {
                     remove_gpu(comp);
+                } else {
+                    remove_other(comp, device_id);
                 }
             }
         })
@@ -585,10 +750,11 @@ fn add_gpu(comp: &mut Comp, node: DrmNode, path: &Path) -> Result<(), String> {
         render_formats,
     );
 
+    let card = node.dev_id();
     let token = comp
         .lh
         .insert_source(notifier, move |event, metadata, comp| match event {
-            DrmEvent::VBlank(crtc) => frame_finish(comp, crtc, metadata),
+            DrmEvent::VBlank(crtc) => frame_finish(comp, Place { card, crtc }, metadata),
             DrmEvent::Error(e) => error!("DRM error: {e}"),
         })
         .map_err(|e| format!("cannot watch DRM events: {e}"))?;
@@ -627,14 +793,158 @@ fn add_gpu(comp: &mut Comp, node: DrmNode, path: &Path) -> Result<(), String> {
         d.primary_path = Some(path.to_owned());
         d.gpu = Some(Gpu {
             node,
-            manager,
+            path: path.to_owned(),
+            manager: Screens::Painted(manager),
             connectors: HashMap::new(),
             surfaces: HashMap::new(),
             token,
+            copier: None,
         });
     }
     scan_connectors(comp, node);
     Ok(())
+}
+
+/// A further graphics card: its screens are driven, but nothing renders
+/// there. A card that cannot be used is left alone, as before.
+fn add_other(comp: &mut Comp, path: &Path) {
+    // For a pair of cards that claims to share buffers and then shows
+    // nothing right: `ORBIT_COPIED_SCREENS=1` takes the way through memory
+    // from the start.
+    let copied = std::env::var_os("ORBIT_COPIED_SCREENS").is_some();
+    add_other_as(comp, path, copied)
+}
+
+/// With `copied` its pictures go through memory without asking whether
+/// the rendering card could paint into its buffers.
+fn add_other_as(comp: &mut Comp, path: &Path, copied: bool) {
+    let node = match DrmNode::from_path(path) {
+        // Render and control nodes are other names of a card.
+        Ok(node) if node.ty() == NodeType::Primary => node,
+        _ => return,
+    };
+    let known = data(comp).is_some_and(|d| d.gpus().any(|g| g.card() == node.dev_id()));
+    if known {
+        return;
+    }
+    match open_other(comp, node, path, copied) {
+        Ok(gpu) => {
+            let direct = matches!(gpu.manager, Screens::Painted(_));
+            info!(
+                gpu = %path.display(),
+                direct,
+                "further graphics card: shows what the first one renders"
+            );
+            if let Some(d) = data(comp) {
+                d.others.push(gpu);
+            }
+            scan_connectors(comp, node);
+        }
+        Err(e) => warn!(gpu = %path.display(), "further graphics card not used: {e}"),
+    }
+}
+
+/// Whether the renderer can paint into a buffer of the card behind `gbm`.
+/// Cards of one maker and most pairs with open drivers share buffers;
+/// others, docks over USB and the cards of virtual machines do not.
+fn paints_into(renderer: &mut Renderers, gbm: &GbmDevice<DrmDeviceFd>) -> bool {
+    let flags = GbmBufferFlags::SCANOUT | GbmBufferFlags::LINEAR;
+    let mut allocator = GbmAllocator::new(gbm.clone(), flags);
+    let Ok(buffer) = allocator.create_buffer(64, 64, Fourcc::Argb8888, &[Modifier::Linear]) else {
+        return false;
+    };
+    let Ok(mut dmabuf) = buffer.export() else {
+        return false;
+    };
+    match renderer {
+        Renderers::Gles(r) => r.bind(&mut dmabuf).is_ok(),
+        Renderers::Pixman(r) => r.bind(&mut dmabuf).is_ok(),
+    }
+}
+
+fn open_other(comp: &mut Comp, node: DrmNode, path: &Path, copied: bool) -> Result<Gpu, String> {
+    let Some(d) = data(comp) else {
+        return Err("not the udev backend".into());
+    };
+    let fd = d
+        .session
+        .open(
+            path,
+            OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
+        )
+        .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    let fd = DrmDeviceFd::new(DeviceFd::from(fd));
+    let (drm, notifier) = DrmDevice::new(fd.clone(), false).map_err(|e| format!("DRM: {e}"))?;
+    // Buffers without a layout of this card's own: those another card can
+    // paint into.
+    let formats = [Fourcc::Argb8888, Fourcc::Xrgb8888]
+        .into_iter()
+        .map(|code| Format {
+            code,
+            modifier: Modifier::Linear,
+        })
+        .collect::<FormatSet>();
+    let codes = [Fourcc::Argb8888, Fourcc::Xrgb8888];
+    let gbm = GbmDevice::new(fd.clone())
+        .ok()
+        .filter(|_| !copied)
+        .filter(|gbm| d.renderer.as_mut().is_some_and(|r| paints_into(r, gbm)));
+    let (manager, copier) = match gbm {
+        Some(gbm) => {
+            let flags = GbmBufferFlags::SCANOUT | GbmBufferFlags::LINEAR;
+            let allocator = GbmAllocator::new(gbm.clone(), flags);
+            let exporter = GbmFramebufferExporter::new(gbm.clone(), Some(node).into());
+            let manager =
+                DrmOutputManager::new(drm, allocator, exporter, Some(gbm), codes, formats);
+            (Screens::Painted(manager), None)
+        }
+        None => {
+            // The buffers every card has; a renderer of their own copies
+            // the pictures in.
+            let copier = PixmanRenderer::new().map_err(|e| format!("Pixman: {e}"))?;
+            let manager = DrmOutputManager::new(
+                drm,
+                DumbAllocator::new(fd.clone()),
+                fd,
+                None::<GbmDevice<DrmDeviceFd>>,
+                codes,
+                formats,
+            );
+            (Screens::Copied(manager), Some(copier))
+        }
+    };
+    let card = node.dev_id();
+    let token = comp
+        .lh
+        .insert_source(notifier, move |event, metadata, comp| match event {
+            DrmEvent::VBlank(crtc) => frame_finish(comp, Place { card, crtc }, metadata),
+            DrmEvent::Error(e) => error!("DRM error: {e}"),
+        })
+        .map_err(|e| format!("cannot watch DRM events: {e}"))?;
+    Ok(Gpu {
+        node,
+        path: path.to_owned(),
+        manager,
+        connectors: HashMap::new(),
+        surfaces: HashMap::new(),
+        token,
+        copier,
+    })
+}
+
+fn remove_other(comp: &mut Comp, card: libc::dev_t) {
+    let Some(d) = data(comp) else {
+        return;
+    };
+    let Some(at) = d.others.iter().position(|g| g.card() == card) else {
+        return;
+    };
+    let mut gpu = d.others.remove(at);
+    let outputs: Vec<Output> = gpu.surfaces.drain().map(|(_, s)| s.output).collect();
+    comp.lh.remove(gpu.token);
+    for output in outputs {
+        comp.remove_output(&output);
+    }
 }
 
 fn remove_gpu(comp: &mut Comp) {
@@ -664,7 +974,8 @@ fn scan_connectors(comp: &mut Comp, node: DrmNode) {
     let Some(d) = data(comp) else {
         return;
     };
-    let Some(gpu) = d.gpu.as_mut().filter(|g| g.node.dev_id() == node.dev_id()) else {
+    let card = node.dev_id();
+    let Some(gpu) = d.gpu_mut(card) else {
         return;
     };
     let drm = gpu.manager.device();
@@ -721,14 +1032,15 @@ fn scan_connectors(comp: &mut Comp, node: DrmNode) {
         gpu.connectors.insert(info.handle(), *crtc);
     }
     for (_, crtc) in gone {
-        connector_disconnected(comp, crtc);
+        connector_disconnected(comp, Place { card, crtc });
     }
     for (info, crtc) in connected {
-        connector_connected(comp, info, crtc);
+        connector_connected(comp, info, Place { card, crtc });
     }
 }
 
-fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::Handle) {
+fn connector_connected(comp: &mut Comp, connector: connector::Info, place: Place) {
+    let crtc = place.crtc;
     let name = format!(
         "{}-{}",
         connector.interface().as_str(),
@@ -738,7 +1050,12 @@ fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::
     let Some(d) = data(comp) else {
         return;
     };
-    let (Some(gpu), Some(renderer)) = (d.gpu.as_mut(), d.renderer.as_mut()) else {
+    let renders = d.renders(place.card);
+    let first = d.gpu.iter_mut();
+    let Some(gpu) = first.chain(&mut d.others).find(|g| g.card() == place.card) else {
+        return;
+    };
+    let Some(renderer) = d.renderer.as_mut() else {
         return;
     };
     let Some(preferred) = connector
@@ -790,7 +1107,7 @@ fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::
     }
     output.set_preferred(WlMode::from(preferred));
     output.change_current_state(Some(wl_mode), Some(Transform::Normal), None, None);
-    output.user_data().insert_if_missing(|| CrtcId(crtc));
+    output.user_data().insert_if_missing(|| place);
     output
         .user_data()
         .insert_if_missing(|| crate::colour::display::parse(&raw));
@@ -798,32 +1115,50 @@ fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::
         .user_data()
         .insert_if_missing(|| crate::outputs::ScreenId(edid));
     let planes = gpu.manager.device().planes(&crtc).ok();
-    let mut locked = gpu.manager.lock();
-    let result = match renderer {
-        Renderers::Gles(r) => locked
+    let connectors = [connector.handle()];
+    let result = match (&mut gpu.manager, renderer) {
+        (Screens::Painted(manager), Renderers::Gles(r)) => manager
+            .lock()
             .initialize_output::<_, OutputElement<GlesRenderer>>(
                 crtc,
                 drm_mode,
-                &[connector.handle()],
+                &connectors,
                 &output,
                 planes,
                 r,
                 &DrmOutputRenderElements::default(),
             )
+            .map(Shown::Painted)
             .map_err(|e| e.to_string()),
-        Renderers::Pixman(r) => locked
+        (Screens::Painted(manager), Renderers::Pixman(r)) => manager
+            .lock()
             .initialize_output::<_, OutputElement<PixmanRenderer>>(
                 crtc,
                 drm_mode,
-                &[connector.handle()],
+                &connectors,
                 &output,
                 planes,
                 r,
                 &DrmOutputRenderElements::default(),
             )
+            .map(Shown::Painted)
             .map_err(|e| e.to_string()),
+        (Screens::Copied(manager), _) => copier(&mut gpu.copier).and_then(|r| {
+            manager
+                .lock()
+                .initialize_output::<_, MemoryRenderBufferRenderElement<PixmanRenderer>>(
+                    crtc,
+                    drm_mode,
+                    &connectors,
+                    &output,
+                    planes,
+                    r,
+                    &DrmOutputRenderElements::default(),
+                )
+                .map(|o| Shown::Copied(o, Copied::new(&output)))
+                .map_err(|e| e.to_string())
+        }),
     };
-    drop(locked);
     let drm_output = match result {
         Ok(o) => o,
         Err(e) => {
@@ -840,21 +1175,25 @@ fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::
     );
     // Fullscreen windows are told which formats the primary plane shows
     // without compositing.
-    let plane_formats: Vec<Format> =
-        drm_output.with_compositor(|c| c.surface().plane_info().formats.iter().copied().collect());
-    if let Some((formats, device)) = data(comp).and_then(|d| d.dmabuf.clone()) {
-        super::create_dmabuf_global(comp, formats, device, &plane_formats);
+    // Only on the card the programs render on: their buffers cannot be
+    // shown by another one.
+    if let (Shown::Painted(painted), true) = (&drm_output, renders) {
+        let plane_formats: Vec<Format> =
+            painted.with_compositor(|c| c.surface().plane_info().formats.iter().copied().collect());
+        if let Some((formats, device)) = data(comp).and_then(|d| d.dmabuf.clone()) {
+            super::create_dmabuf_global(comp, formats, device, &plane_formats);
+        }
     }
-    let adaptive = drm_output.with_compositor(|c| {
+    let adaptive = shown!(&drm_output, o => o.with_compositor(|c| {
         matches!(
             c.vrr_supported(connector.handle()),
             Ok(VrrSupport::Supported)
         )
-    });
+    }));
     if adaptive {
         info!(output = %name, "variable refresh rate for fullscreen windows");
     }
-    if let Some(gpu) = data(comp).and_then(|d| d.gpu.as_mut()) {
+    if let Some(gpu) = data(comp).and_then(|d| d.gpu_mut(place.card)) {
         gpu.surfaces.insert(
             crtc,
             OutputSurface {
@@ -865,6 +1204,7 @@ fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::
                 adaptive,
                 target: Target::SRGB,
                 metadata: None,
+                failed: 0,
             },
         );
     }
@@ -873,10 +1213,33 @@ fn connector_connected(comp: &mut Comp, connector: connector::Info, crtc: crtc::
     super::queue_redraw(comp, &output);
 }
 
-fn connector_disconnected(comp: &mut Comp, crtc: crtc::Handle) {
+/// The renderer that copies pictures from memory on a card that shows
+/// them from there.
+fn copier(slot: &mut Option<PixmanRenderer>) -> Result<&mut PixmanRenderer, String> {
+    slot.as_mut()
+        .ok_or_else(|| "this card has no renderer for pictures from memory".to_owned())
+}
+
+impl Copied {
+    fn new(output: &Output) -> Self {
+        let size = render::output_physical_size(output);
+        Self {
+            frame: MemoryRenderBuffer::new(
+                Fourcc::Abgr8888,
+                (size.w.max(1), size.h.max(1)),
+                1,
+                Transform::Normal,
+                None,
+            ),
+            size,
+        }
+    }
+}
+
+fn connector_disconnected(comp: &mut Comp, place: Place) {
     let Some(surface) = data(comp)
-        .and_then(|d| d.gpu.as_mut())
-        .and_then(|g| g.surfaces.remove(&crtc))
+        .and_then(|d| d.gpu_mut(place.card))
+        .and_then(|g| g.surfaces.remove(&place.crtc))
     else {
         return;
     };
@@ -884,11 +1247,8 @@ fn connector_disconnected(comp: &mut Comp, crtc: crtc::Handle) {
     comp.remove_output(&surface.output);
 }
 
-fn frame_finish(comp: &mut Comp, crtc: crtc::Handle, metadata: &mut Option<DrmEventMetadata>) {
-    let Some(surface) = data(comp)
-        .and_then(|d| d.gpu.as_mut())
-        .and_then(|g| g.surfaces.get_mut(&crtc))
-    else {
+fn frame_finish(comp: &mut Comp, place: Place, metadata: &mut Option<DrmEventMetadata>) {
+    let Some(surface) = data(comp).and_then(|d| d.surface_mut(place)) else {
         return;
     };
     let output = surface.output.clone();
@@ -922,9 +1282,9 @@ fn frame_finish(comp: &mut Comp, crtc: crtc::Handle, metadata: &mut Option<DrmEv
     super::vblank(comp, &output);
 }
 
-fn draw<R>(comp: &mut Comp, renderer: &mut R, output: &Output, crtc: crtc::Handle) -> Rendered
+fn draw<R, T>(comp: &mut Comp, renderer: &mut R, output: &Output, place: Place) -> Rendered
 where
-    R: Paint + ImportAll + ImportMem + Bind<Dmabuf>,
+    R: Paint + ImportAll + ImportMem + Bind<Dmabuf> + Offscreen<T> + Bind<T> + ExportMem,
     R::TextureId: Texture + Send + Clone + 'static,
     R::Error: Send + Sync + 'static,
 {
@@ -957,41 +1317,70 @@ where
             }
         }
     }
-    let Some(surface) = data(comp)
-        .and_then(|d| d.gpu.as_mut())
-        .and_then(|g| g.surfaces.get_mut(&crtc))
-    else {
+    let Some(d) = data(comp) else {
         return Rendered::Skipped;
     };
+    let renders = d.renders(place.card);
+    let Some(surface) = d.surface_mut(place) else {
+        return Rendered::Skipped;
+    };
+    if matches!(surface.drm_output, Shown::Copied(..)) {
+        // Painted into memory here, shown by the other card from there.
+        let size = render::output_physical_size(output);
+        let scale = output.current_scale().fractional_scale();
+        let painted = {
+            let _scope = Scope::new(Part::Composite);
+            if mirror.is_some() {
+                render::painted(renderer, size, scale, &mirrored)
+            } else {
+                render::painted(renderer, size, scale, &elements)
+            }
+        };
+        return match painted {
+            Ok((pixels, states)) => show_copied(comp, output, place, &pixels, &states),
+            Err(e) => {
+                warn!("render failed: {e}");
+                Rendered::Skipped
+            }
+        };
+    }
     if surface.adaptive {
         // Games and videos set the pace of the screen while they fill it.
         // On the desktop it would flicker with every blinking cursor.
-        let changed = surface.drm_output.with_compositor(|c| {
+        let changed = shown!(&surface.drm_output, o => o.with_compositor(|c| {
             if c.vrr_enabled() == fullscreen {
                 return Ok(());
             }
-            c.use_vrr(fullscreen)
-        });
-        if let Err(e) = changed {
+            c.use_vrr(fullscreen).map_err(|e| e.to_string())
+        }));
+        if let Err::<(), String>(e) = changed {
             warn!(output = %output.name(), "variable refresh rate not switched: {e}");
             surface.adaptive = false;
         }
     }
-    let flags = if fullscreen {
+    let flags = if !renders {
+        // Buffers of programs live on the rendering card; this one shows
+        // only what was painted for it.
+        FrameFlags::empty()
+    } else if fullscreen {
         FrameFlags::DEFAULT | FrameFlags::ALLOW_PRIMARY_PLANE_SCANOUT_ANY
     } else {
         FrameFlags::DEFAULT
     };
+    let Shown::Painted(painted) = &mut surface.drm_output else {
+        return Rendered::Skipped;
+    };
     let result = {
         let _scope = Scope::new(Part::Composite);
         if mirror.is_some() {
-            composite(surface, renderer, &mirrored, flags)
+            composite(painted, renderer, &mirrored, flags)
         } else {
-            composite(surface, renderer, &elements, flags)
+            composite(painted, renderer, &elements, flags)
         }
     };
     let (empty, states) = match result {
         Ok((scanout, empty, states)) => {
+            surface.failed = 0;
             if scanout != surface.scanout {
                 surface.scanout = scanout;
                 info!(output = %output.name(), scanout, "primary plane scanout");
@@ -1000,6 +1389,19 @@ where
         }
         Err(e) => {
             warn!("render failed: {e}");
+            surface.failed = surface.failed.saturating_add(1);
+            if !renders && surface.failed >= FAILED_DIRECT {
+                // The rendering card cannot paint into the buffers of this
+                // one after all: its screens are set up once more, for
+                // pictures from memory. Not from in here, where the
+                // renderer is in use.
+                info!(output = %output.name(), "pictures for the screens of this card go through memory from now on");
+                let card = place.card;
+                comp.lh
+                    .insert_idle(move |comp| copy_from_now_on(comp, card));
+            } else if !renders {
+                super::queue_redraw(comp, output);
+            }
             return Rendered::Skipped;
         }
     };
@@ -1012,13 +1414,117 @@ where
     }
     let _scope = Scope::new(Part::Submit);
     let feedback = render::presentation_feedback(comp, output, &states);
-    let Some(surface) = data(comp)
-        .and_then(|d| d.gpu.as_mut())
-        .and_then(|g| g.surfaces.get_mut(&crtc))
+    let Some(surface) = data(comp).and_then(|d| d.surface_mut(place)) else {
+        return Rendered::Skipped;
+    };
+    match surface.drm_output.queue_frame(feedback) {
+        Ok(()) => Rendered::Submitted,
+        Err(e) => {
+            warn!("cannot queue frame: {e}");
+            Rendered::Skipped
+        }
+    }
+}
+
+/// Frames in a row the rendering card may fail to paint for a screen of
+/// another card before its pictures go through memory.
+const FAILED_DIRECT: u8 = 3;
+
+/// Takes a further card away and opens it once more for pictures from
+/// memory; its screens come back with it.
+fn copy_from_now_on(comp: &mut Comp, card: libc::dev_t) {
+    let path = data(comp)
+        .and_then(|d| d.others.iter().find(|g| g.card() == card))
+        .filter(|g| matches!(g.manager, Screens::Painted(_)))
+        .map(|g| g.path.clone());
+    if let Some(path) = path {
+        remove_other(comp, card);
+        add_other_as(comp, &path, true);
+    }
+}
+
+/// Shows `pixels` (RGBA, the size of the screen as the user sees it), which
+/// the rendering card painted, on a screen of another card.
+fn show_copied(
+    comp: &mut Comp,
+    output: &Output,
+    place: Place,
+    pixels: &[u8],
+    states: &RenderElementStates,
+) -> Rendered {
+    let size = render::output_physical_size(output);
+    let logical = comp.output_rect(output).map(|r| (r.w, r.h));
+    let Some(gpu) = data(comp).and_then(|d| d.gpu_mut(place.card)) else {
+        return Rendered::Skipped;
+    };
+    let Gpu {
+        surfaces,
+        copier: slot,
+        ..
+    } = gpu;
+    let Some(OutputSurface {
+        drm_output: Shown::Copied(plain, copied),
+        ..
+    }) = surfaces.get_mut(&place.crtc)
     else {
         return Rendered::Skipped;
     };
-    match surface.drm_output.queue_frame(Some(feedback)) {
+    let shown: Result<bool, String> = (|| {
+        let renderer = copier(slot)?;
+        if copied.size != size {
+            *copied = Copied::new(output);
+        }
+        if pixels.len() != (size.w.max(1) * size.h.max(1) * 4) as usize {
+            return Err("the picture has another size than the screen".into());
+        }
+        {
+            let mut frame = copied.frame.render();
+            frame
+                .draw(|memory| {
+                    memory.copy_from_slice(pixels);
+                    Ok::<_, std::convert::Infallible>(vec![Rectangle::from_size(
+                        (size.w, size.h).into(),
+                    )])
+                })
+                .unwrap_or_else(|never| match never {});
+        }
+        let element = MemoryRenderBufferRenderElement::from_buffer(
+            renderer,
+            (0.0, 0.0),
+            &copied.frame,
+            None,
+            None,
+            logical.map(Into::into),
+            Kind::Unspecified,
+        )
+        .map_err(|e| e.to_string())?;
+        let elements = [element];
+        let frame = plain
+            .render_frame(
+                renderer,
+                &elements,
+                render::clear_color(),
+                FrameFlags::empty(),
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(frame.is_empty)
+    })();
+    let empty = match shown {
+        Ok(empty) => empty,
+        Err(e) => {
+            warn!(output = %output.name(), "picture not shown: {e}");
+            return Rendered::Skipped;
+        }
+    };
+    render::post_repaint(comp, output, Some(states));
+    if empty {
+        return Rendered::NoDamage;
+    }
+    let feedback = render::presentation_feedback(comp, output, states);
+    let Some(surface) = data(comp).and_then(|d| d.surface_mut(place)) else {
+        return Rendered::Skipped;
+    };
+    match surface.drm_output.queue_frame(feedback) {
         Ok(()) => Rendered::Submitted,
         Err(e) => {
             warn!("cannot queue frame: {e}");
@@ -1030,13 +1536,13 @@ where
 /// DPMS: turn every output off (a cleared CRTC) or back on. The first frame
 /// after waking redraws everything and re-enables the CRTC.
 pub fn set_screen_power(comp: &mut Comp, on: bool) {
-    let Some(gpu) = data(comp).and_then(|d| d.gpu.as_mut()) else {
+    let Some(d) = data(comp) else {
         return;
     };
-    for surface in gpu.surfaces.values_mut() {
+    for surface in d.gpus_mut().flat_map(|g| g.surfaces.values_mut()) {
         if on {
             surface.drm_output.reset_buffers();
-        } else if let Err(e) = surface.drm_output.with_compositor(|c| c.clear()) {
+        } else if let Err(e) = surface.drm_output.clear() {
             warn!(output = %surface.output.name(), "cannot turn the screen off: {e}");
         }
     }
@@ -1044,18 +1550,25 @@ pub fn set_screen_power(comp: &mut Comp, on: bool) {
 
 /// Switch one output to another mode it offers.
 pub fn set_mode(comp: &mut Comp, output: &Output, mode: WlMode) -> Result<(), String> {
-    let Some(CrtcId(crtc)) = output.user_data().get::<CrtcId>().copied() else {
+    let Some(place) = output.user_data().get::<Place>().copied() else {
         return Err("the output has no CRTC".into());
     };
     let Some(d) = data(comp) else {
         return Err("not the udev backend".into());
     };
-    let (Some(gpu), Some(renderer)) = (d.gpu.as_mut(), d.renderer.as_mut()) else {
-        return Err("no graphics card".into());
-    };
-    let surface = gpu
-        .surfaces
-        .get_mut(&crtc)
+    let first = d.gpu.iter_mut();
+    let gpu = first
+        .chain(&mut d.others)
+        .find(|g| g.card() == place.card)
+        .ok_or("no graphics card")?;
+    let renderer = d.renderer.as_mut().ok_or("no graphics card")?;
+    let Gpu {
+        surfaces,
+        copier: slot,
+        ..
+    } = gpu;
+    let surface = surfaces
+        .get_mut(&place.crtc)
         .ok_or("the output is not set up")?;
     let drm_mode = surface
         .modes
@@ -1064,20 +1577,26 @@ pub fn set_mode(comp: &mut Comp, output: &Output, mode: WlMode) -> Result<(), St
         .map(|(_, m)| *m)
         .ok_or("the screen does not offer this mode")?;
     info!(output = %output.name(), ?mode, "switching the mode");
-    match renderer {
-        Renderers::Gles(r) => surface
-            .drm_output
+    match (&mut surface.drm_output, renderer) {
+        (Shown::Painted(o), Renderers::Gles(r)) => o
             .use_mode::<_, OutputElement<GlesRenderer>>(
                 drm_mode,
                 r,
                 &DrmOutputRenderElements::default(),
             )
             .map_err(|e| e.to_string()),
-        Renderers::Pixman(r) => surface
-            .drm_output
+        (Shown::Painted(o), Renderers::Pixman(r)) => o
             .use_mode::<_, OutputElement<PixmanRenderer>>(
                 drm_mode,
                 r,
+                &DrmOutputRenderElements::default(),
+            )
+            .map_err(|e| e.to_string()),
+        // The picture in memory gets its new size with the next frame.
+        (Shown::Copied(o, _), _) => o
+            .use_mode::<_, MemoryRenderBufferRenderElement<PixmanRenderer>>(
+                drm_mode,
+                copier(slot)?,
                 &DrmOutputRenderElements::default(),
             )
             .map_err(|e| e.to_string()),
@@ -1087,18 +1606,15 @@ pub fn set_mode(comp: &mut Comp, output: &Output, mode: WlMode) -> Result<(), St
 /// Switch one output off (a cleared CRTC) or back on; the next frame then
 /// draws everything and lights the screen up.
 pub fn set_output_power(comp: &mut Comp, output: &Output, on: bool) {
-    let Some(CrtcId(crtc)) = output.user_data().get::<CrtcId>().copied() else {
+    let Some(place) = output.user_data().get::<Place>().copied() else {
         return;
     };
-    let Some(surface) = data(comp)
-        .and_then(|d| d.gpu.as_mut())
-        .and_then(|g| g.surfaces.get_mut(&crtc))
-    else {
+    let Some(surface) = data(comp).and_then(|d| d.surface_mut(place)) else {
         return;
     };
     if on {
         surface.drm_output.reset_buffers();
-    } else if let Err(e) = surface.drm_output.with_compositor(|c| c.clear()) {
+    } else if let Err(e) = surface.drm_output.clear() {
         warn!(output = %output.name(), "cannot turn the screen off: {e}");
     }
 }
@@ -1125,7 +1641,7 @@ fn read_edid(drm: &DrmDevice, connector: connector::Handle) -> Option<Vec<u8>> {
 type Composited = (bool, bool, RenderElementStates);
 
 fn composite<R, E>(
-    surface: &mut OutputSurface,
+    surface: &mut Surface,
     renderer: &mut R,
     elements: &[E],
     flags: FrameFlags,
@@ -1137,7 +1653,6 @@ where
     E: RenderElement<R>,
 {
     let frame = surface
-        .drm_output
         .render_frame(renderer, elements, render::clear_color(), flags)
         .map_err(|e| e.to_string())?;
     let scanout = matches!(
@@ -1148,7 +1663,7 @@ where
 }
 
 pub fn render(comp: &mut Comp, output: &Output) -> Rendered {
-    let Some(CrtcId(crtc)) = output.user_data().get::<CrtcId>().copied() else {
+    let Some(place) = output.user_data().get::<Place>().copied() else {
         return Rendered::Skipped;
     };
     let Some(d) = data(comp) else {
@@ -1161,8 +1676,10 @@ pub fn render(comp: &mut Comp, output: &Output) -> Rendered {
         return Rendered::Skipped;
     };
     let result = match &mut renderer {
-        Renderers::Gles(r) => draw(comp, r, output, crtc),
-        Renderers::Pixman(r) => draw(comp, r, output, crtc),
+        Renderers::Gles(r) => draw::<_, GlesTexture>(comp, r, output, place),
+        Renderers::Pixman(r) => {
+            draw::<_, smithay::reexports::pixman::Image<'static, 'static>>(comp, r, output, place)
+        }
     };
     if let Some(d) = data(comp) {
         d.renderer = Some(renderer);

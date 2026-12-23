@@ -191,7 +191,7 @@ Alle Teile des Desktops lesen ihre Benutzer-Einstellungen über das Crate
 | `background` | Hintergrundbild oder Verlauf, einmal pro Ausgabegröße skaliert |
 | `cursor` | Xcursor-Themen und eingebauter Pfeil |
 | `ipc` | Socket-Server |
-| `backend::udev` | DRM/KMS mit GBM, GLES oder Pixman als Ersatz, libseat, libinput, Hotplug |
+| `backend::udev` | DRM/KMS mit GBM, GLES oder Pixman als Ersatz, libseat, libinput, Hotplug. Es rechnet eine Grafikkarte, die, mit der die Firmware gestartet hat. Bildschirme an weiteren Karten (zweite Karte im Laptop hinter der HDMI-Buchse, Dock) zeigen, was die erste gerechnet hat: Kann die erste in die Puffer der weiteren malen (Probe beim Öffnen), geschieht das direkt; sonst, und nach drei misslungenen Bildern, geht das Bild über den Arbeitsspeicher in einfache KMS-Puffer, die jede Karte hat (`Screens::Copied`, ein eigener Pixman-Renderer kopiert). Programme rendern immer auf der ersten Karte; HDR und das direkte Anzeigen von Vollbildfenstern gibt es nur dort |
 | Mehrere Ausgaben (in `wm`) | Wird ein Bildschirm abgezogen, ziehen seine Fenster auf denselben Desktop des ersten verbleibenden; jedes merkt sich Ausgabe, Desktop und schwebende Lage. Kommt der Bildschirm zurück, kehren sie dorthin zurück, außer der Nutzer hat ein Fenster inzwischen selbst auf eine andere Ausgabe gelegt. Desktops (auch Kachelmodus) einer abgezogenen Ausgabe bleiben erhalten |
 | `backend::headless` | Offscreen-Ausgabe für Tests und Screenshots ohne Bildschirm |
 

@@ -851,6 +851,22 @@ where
     R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem,
     R::TextureId: Send + Clone + Texture + 'static,
 {
+    painted(renderer, size, scale, elements).map(|(pixels, _)| pixels)
+}
+
+/// The same, with what became of every element: for a picture that goes on
+/// to a screen (of a graphics card that does not render) and whose windows
+/// want to know when they were shown.
+pub fn painted<R, T>(
+    renderer: &mut R,
+    size: Size<i32, Physical>,
+    scale: f64,
+    elements: &[impl smithay::backend::renderer::element::RenderElement<R>],
+) -> Result<(Vec<u8>, RenderElementStates), String>
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem,
+    R::TextureId: Send + Clone + Texture + 'static,
+{
     if size.w <= 0 || size.h <= 0 {
         return Err("output has no size".into());
     }
@@ -862,9 +878,10 @@ where
         .bind(&mut target)
         .map_err(|e| format!("cannot bind offscreen buffer: {e}"))?;
     let mut tracker = OutputDamageTracker::new(size, scale, Transform::Normal);
-    tracker
+    let states = tracker
         .render_output(renderer, &mut framebuffer, 0, elements, clear_color())
-        .map_err(|e| format!("rendering failed: {e:?}"))?;
+        .map_err(|e| format!("rendering failed: {e:?}"))?
+        .states;
     let mapping = renderer
         .copy_framebuffer(
             &framebuffer,
@@ -875,7 +892,7 @@ where
     let data = renderer
         .map_texture(&mapping)
         .map_err(|e| format!("cannot map pixels: {e}"))?;
-    Ok(data.to_vec())
+    Ok((data.to_vec(), states))
 }
 
 /// Render `elements` into a GPU buffer of a client and wait until it is

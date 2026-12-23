@@ -66,6 +66,11 @@ Headless oder mit Attrappen geprüft, am Gerät noch nie:
 - Schulnetz mit 802.1X (gegen hostapd geprüft, nicht gegen die Schule)
 - HDR und Farbprofile an einem echten Bildschirm (auf der Grafikkarte ohne
   Bildschirm geprüft), echtes Android-Handy (gegen `umtp-responder` geprüft)
+- Bildschirme an einer zweiten Grafikkarte: geprüft mit zwei virtuellen Karten
+  in QEMU, also nur der Weg über den Arbeitsspeicher (`direct=false` im
+  Protokoll). Der direkte Weg, bei dem die erste Karte in die Puffer der
+  zweiten malt, lief nie auf echten Geräten (Intel mit NVIDIA oder AMD);
+  `ORBIT_COPIED_SCREENS=1` erzwingt dort den geprüften Weg
 - Akkuwarnung und Akkus von Geräten (gegen eine Attrappe von UPower),
   Übernahme des Aussehens im Anmeldebild mit mehreren Bildschirmen
 - Drucken, abgelaufenes Passwort beim Anmelden

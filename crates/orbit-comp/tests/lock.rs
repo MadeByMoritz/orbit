@@ -71,7 +71,16 @@ fn locked_screen_shows_only_the_lock_surface() {
 
 #[test]
 fn crashed_lock_program_keeps_the_screen_locked_and_black() {
-    let comp = start("lock-crash");
+    // The compositor starts the lock program again; here that is one that
+    // shows nothing, so the screen has to stay black.
+    let comp = start_with(
+        "lock-crash",
+        &[],
+        &[(
+            "compositor.toml",
+            "version = 2\n[lock]\ncommand = [\"true\"]\n",
+        )],
+    );
     let events = subscribe(&comp);
     let mut w = open_window(&comp, "secret");
     w.draw(GREEN);
@@ -104,6 +113,48 @@ fn crashed_lock_program_keeps_the_screen_locked_and_black() {
         [0, 200, 0],
         "window after unlock",
     );
+}
+
+#[test]
+fn crashed_lock_program_is_started_again() {
+    let comp = start_with(
+        "lock-restart",
+        &[],
+        &[(
+            "compositor.toml",
+            "version = 2\n[lock]\ncommand = [\"touch\", \"{dir}/lock-started\"]\n",
+        )],
+    );
+    let events = subscribe(&comp);
+    let mut lock = LockClient::lock(&comp, BLUE_BGRA);
+    lock.wait("locked", |s| s.locked);
+    let started = comp.dir.join("lock-started");
+    assert!(!started.exists(), "nobody asked for the lock program yet");
+    // The lock program dies. Without a new one nobody could ever unlock.
+    drop(lock);
+    expect_event(&events, "lock client gone", |e| {
+        matches!(e, Event::LockClientGone)
+    });
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !started.exists() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(started.exists(), "the lock program was not started again");
+    assert!(state(&comp).locked, "the crash must not unlock");
+
+    // Input right afterwards does not start one more: the last one gets
+    // its time to come up.
+    std::fs::remove_file(&started).unwrap_or_else(|e| panic!("{e}"));
+    key(&comp, "Shift");
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!started.exists(), "a second lock program within the pause");
+
+    // The new lock program takes the lock and gives the session back.
+    let mut again = LockClient::lock(&comp, [0, 200, 200, 255]);
+    again.wait("locked again", |s| s.locked);
+    again.unlock();
+    expect_event(&events, "unlocked", |e| matches!(e, Event::Unlocked));
+    assert!(!state(&comp).locked);
 }
 
 #[test]

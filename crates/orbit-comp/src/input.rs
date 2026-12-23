@@ -55,6 +55,7 @@ impl Comp {
             self.activity();
         }
         self.check_lock_client();
+        self.restart_lock_program();
         match event {
             InputEvent::Keyboard { event } => self.on_key::<B>(event),
             InputEvent::PointerMotion { .. } if self.rim.turning => {}
@@ -106,6 +107,7 @@ impl Comp {
     ) {
         self.activity();
         self.check_lock_client();
+        self.restart_lock_program();
         let Some(keyboard) = self.seat.get_keyboard() else {
             return;
         };

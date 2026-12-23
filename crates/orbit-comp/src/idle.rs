@@ -20,6 +20,7 @@ use smithay::wayland::idle_inhibit::IdleInhibitHandler;
 use smithay::wayland::idle_notify::{IdleNotifierHandler, IdleNotifierState};
 use tracing::{info, warn};
 
+use crate::lock::Phase;
 use crate::state::Comp;
 
 /// What a deadline does.
@@ -264,8 +265,22 @@ impl Comp {
     /// Start the lock program from `[lock] command`. Fails loudly when it
     /// is missing; the session is never shown as locked without it.
     pub fn start_lock_program(&mut self) {
-        if self.greeter || self.lock.is_locked() {
+        if self.greeter {
             return;
+        }
+        match self.lock.phase {
+            Phase::Unlocked => {}
+            // Locked without a lock program: bring it back, but leave the
+            // one started a moment ago the time to come up.
+            Phase::Abandoned => {
+                let now = Instant::now();
+                if !self.lock.restart.due(now) {
+                    return;
+                }
+                self.lock.restart.started(now);
+                info!("starting the lock program again");
+            }
+            Phase::Locking | Phase::Locked => return,
         }
         let command = self.config.lock.command.clone();
         let Some(program) = command.first() else {

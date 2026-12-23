@@ -12,9 +12,13 @@
 //! - The lock is confirmed to the client once every output presented a
 //!   frame without the desktop on it.
 //! - If the lock program dies without unlocking, the session stays locked
-//!   and black until a new lock program locks and unlocks it.
+//!   and black until a new lock program locks and unlocks it. The
+//!   compositor starts the lock program again at once, and after that on
+//!   input with growing pauses, so nobody is left in front of a black
+//!   screen that takes no password.
 
 use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
 
 use smithay::output::Output;
 use smithay::reexports::wayland_protocols::ext::session_lock::v1::server::ext_session_lock_v1::ExtSessionLockV1;
@@ -69,6 +73,34 @@ impl Phase {
     }
 }
 
+/// When the lock program may be started again after it went away. The
+/// first start follows at once; a program that keeps dying is tried again
+/// with growing pauses, so it cannot keep the machine busy.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Restart {
+    last: Option<Instant>,
+    pause: Duration,
+}
+
+impl Restart {
+    /// Time a lock program gets to come up before another one is started.
+    const FIRST_PAUSE: Duration = Duration::from_secs(3);
+    const LONGEST_PAUSE: Duration = Duration::from_secs(30);
+
+    pub fn due(&self, now: Instant) -> bool {
+        self.last
+            .is_none_or(|last| now.saturating_duration_since(last) >= self.pause)
+    }
+
+    pub fn started(&mut self, now: Instant) {
+        self.pause = match self.last {
+            None => Self::FIRST_PAUSE,
+            Some(_) => (self.pause * 2).min(Self::LONGEST_PAUSE),
+        };
+        self.last = Some(now);
+    }
+}
+
 /// Lock state of the compositor.
 #[derive(Default)]
 pub struct Lock {
@@ -83,6 +115,8 @@ pub struct Lock {
     pub pending_frames: HashSet<String>,
     /// Lock surfaces by output name.
     pub surfaces: HashMap<String, LockSurface>,
+    /// Starts of the lock program after it went away.
+    pub restart: Restart,
 }
 
 impl Lock {
@@ -112,8 +146,18 @@ impl Comp {
             self.lock.surfaces.clear();
             self.ipc_broadcast(Event::LockClientGone);
             crate::backend::queue_redraw_all(self);
+            self.restart_lock_program();
         }
         self.lock.surfaces.retain(|_, s| s.alive());
+    }
+
+    /// The lock program went away and the screen is black: start it again,
+    /// unless one was started a moment ago. Called when it disappears and
+    /// on input, never while a lock request is being handled.
+    pub fn restart_lock_program(&mut self) {
+        if self.lock.phase == Phase::Abandoned {
+            self.start_lock_program();
+        }
     }
 
     /// A frame was rendered (`shown = true` once it is on screen, or when
@@ -270,6 +314,26 @@ mod tests {
         // A crashed lock program may be replaced.
         assert_eq!(Phase::Locked.decide(false), Decision::Accept);
         assert_eq!(Phase::Abandoned.decide(false), Decision::Accept);
+    }
+
+    #[test]
+    fn a_lock_program_that_keeps_dying_is_started_with_growing_pauses() {
+        let t0 = Instant::now();
+        let mut r = Restart::default();
+        assert!(r.due(t0), "the first start follows at once");
+        r.started(t0);
+        assert!(!r.due(t0 + Duration::from_secs(2)));
+        assert!(r.due(t0 + Restart::FIRST_PAUSE));
+        let t1 = t0 + Restart::FIRST_PAUSE;
+        r.started(t1);
+        assert!(!r.due(t1 + Restart::FIRST_PAUSE));
+        assert!(r.due(t1 + Restart::FIRST_PAUSE * 2));
+        let mut t = t1;
+        for _ in 0..10 {
+            t += Restart::LONGEST_PAUSE;
+            assert!(r.due(t), "never longer than the longest pause");
+            r.started(t);
+        }
     }
 
     #[test]

@@ -391,6 +391,8 @@ mod tests {
         ("orbit-settings-app", "schule.pinkstaros.local"),
         ("orbit-settings-app", "example.name@edu.pinkstaros.local"),
         ("orbit-settings-app", "9.9.9.9#dns.quad9.net"),
+        // What the tab of the punctuation shows: two signs, not a text.
+        ("orbit-emoji", "\u{201E}\u{201C}"),
     ];
 
     /// Every program of the workspace, also one that is added tomorrow.
